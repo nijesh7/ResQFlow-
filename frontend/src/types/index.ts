@@ -170,3 +170,79 @@ export interface AuthUser {
   phone?: string;
 }
 
+export interface WeatherTelemetry {
+  scenarioId: string;
+  scenarioName: string;
+  disasterType: "CYCLONE" | "LANDSLIDE" | "FLOOD" | "EARTHQUAKE";
+  location: string;
+  rainfallMmH: number;
+  windSpeedKmH: number;
+  waterLevelStatus: "Normal" | "Elevated" | "Warning" | "Critical Crest";
+  riverLevelMeters: number;
+  dangerMarkMeters: number;
+  evacueeCount: number;
+  activeSheltersCount: number;
+  activeDepotsCount: number;
+  updatedAt: string;
+}
+
+export interface EmergencyBroadcast {
+  id: string;
+  title: string;
+  message: string;
+  urgency: "CRITICAL" | "WARNING" | "INFO";
+  issuedBy: string;
+  sector: string;
+  timestamp: string;
+  isActive: boolean;
+}
+
+export interface ShelterCensus {
+  shelterId: string;
+  name: string;
+  address: string;
+  lat: number;
+  lng: number;
+  contactPerson: string;
+  contactPhone: string;
+  currentOccupancy: number;
+  maxCapacity: number;
+  floorAreaSqMeters: number;
+  demographics: {
+    infants: number; // < 2 years
+    children: number; // 2-12 years
+    elderly: number; // 65+
+    pregnantOrLactating: number;
+    medicalCritical: number;
+  };
+  dailySuppliesStock: {
+    waterLiters: number;
+    foodRationBoxes: number;
+    firstAidKits: number;
+  };
+  lastUpdated: string;
+}
+
+export interface OfflineAction {
+  id: string;
+  actionType: "CREATE_REQUEST" | "CREATE_SUPPLY" | "APPROVE_ALLOCATION" | "DISPATCH" | "CONFIRM";
+  payload: Record<string, any>;
+  summary: string;
+  timestamp: string;
+  status: "pending" | "synced" | "failed";
+}
+
+export interface DisasterScenario {
+  id: string;
+  name: string;
+  disasterType: "CYCLONE" | "LANDSLIDE" | "FLOOD" | "EARTHQUAKE";
+  region: string;
+  description: string;
+  telemetry: WeatherTelemetry;
+  requests: AidRequest[];
+  supplies: SupplyOffer[];
+  allocations: AllocationRecord[];
+  broadcasts: EmergencyBroadcast[];
+  shelters: ShelterCensus[];
+}
+
