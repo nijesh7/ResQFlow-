@@ -209,7 +209,7 @@ export const DisasterMap: React.FC<DisasterMapProps> = ({
         mapInstanceRef.current = null;
       }
     };
-  }, [viewMode, selectedCategory, selectedUrgency, searchTerm, filteredRequests.length, filteredSupplies.length]);
+  }, [viewMode, selectedCategory, selectedUrgency, searchTerm, requests, supplies]);
 
   return (
     <div className="resq-surface rounded-2xl overflow-hidden flex flex-col transition-all">
@@ -435,45 +435,77 @@ export const DisasterMap: React.FC<DisasterMapProps> = ({
           </div>
         ) : (
           /* List Mode Alternative */
-          <div className="p-4 divide-y divide-[#E7EAF0] max-h-[500px] overflow-y-auto">
-            <h4 className="text-xs font-bold text-[#8C9BAE] uppercase mb-2">
-              Geo-located Requests ({filteredRequests.length})
-            </h4>
-            {filteredRequests.map((req) => (
-              <div
-                key={req.request_id}
-                onClick={() => {
-                  setSelectedItem({ type: "REQUEST", data: req });
-                  setViewMode("MAP");
-                }}
-                className="py-2.5 flex items-center justify-between hover:bg-[#F7F8FA] px-2 rounded-lg cursor-pointer transition-colors"
-              >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-xs text-[#172033]">{req.requester_name}</span>
-                    <span
-                      className={`text-[9px] font-bold px-1.5 py-0.2 rounded ${
-                        req.urgency === "CRITICAL"
-                          ? "bg-[#FEF2F2] text-[#F04452]"
-                          : "bg-[#FFFBEB] text-[#B45309]"
-                      }`}
-                    >
-                      {req.urgency}
-                    </span>
+          <div className="p-4 space-y-5 max-h-[500px] overflow-y-auto">
+            <div className="divide-y divide-[#E7EAF0]">
+              <h4 className="text-xs font-bold text-[#8C9BAE] uppercase mb-2">
+                Requests ({filteredRequests.length})
+              </h4>
+              {filteredRequests.map((req) => (
+                <div
+                  key={req.request_id}
+                  onClick={() => {
+                    setSelectedItem({ type: "REQUEST", data: req });
+                    setViewMode("MAP");
+                  }}
+                  className="py-2.5 flex items-center justify-between hover:bg-[#F7F8FA] px-2 rounded-lg cursor-pointer transition-colors"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-xs text-[#172033]">{req.requester_name}</span>
+                      <span
+                        className={`text-[9px] font-bold px-1.5 py-0.2 rounded ${
+                          req.urgency === "CRITICAL"
+                            ? "bg-[#FEF2F2] text-[#F04452]"
+                            : "bg-[#FFFBEB] text-[#B45309]"
+                        }`}
+                      >
+                        {req.urgency}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#687386]">
+                      {req.quantity_required} {req.unit} &bull; {req.item_category}
+                    </p>
                   </div>
-                  <p className="text-[11px] text-[#687386]">
-                    {req.quantity_required} {req.unit} &bull; {req.item_category}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <span className="text-xs font-mono text-[#8C9BAE]">{req.request_id}</span>
-                  <div className="text-[10px] text-[#12B8A6] font-medium flex items-center gap-1 justify-end">
-                    <span>View on Map</span>
-                    <ChevronRight className="w-3 h-3" />
+                  <div className="text-right">
+                    <span className="text-xs font-mono text-[#8C9BAE]">{req.request_id}</span>
+                    <div className="text-[10px] text-[#12B8A6] font-medium flex items-center gap-1 justify-end">
+                      <span>View on Map</span>
+                      <ChevronRight className="w-3 h-3" />
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
+
+            <div className="divide-y divide-[#E7EAF0]">
+              <h4 className="text-xs font-bold text-[#8C9BAE] uppercase mb-2">
+                Warehouses ({filteredSupplies.length})
+              </h4>
+              {filteredSupplies.map((sup) => (
+                <div
+                  key={sup.supply_id}
+                  onClick={() => {
+                    setSelectedItem({ type: "SUPPLY", data: sup });
+                    setViewMode("MAP");
+                  }}
+                  className="py-2.5 flex items-center justify-between hover:bg-[#F7F8FA] px-2 rounded-lg cursor-pointer transition-colors"
+                >
+                  <div>
+                    <div className="font-semibold text-xs text-[#172033]">{sup.donor_name}</div>
+                    <p className="text-[11px] text-[#687386]">
+                      {sup.available_quantity} {sup.unit} ready &bull; {sup.item_category}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-xs font-mono text-[#8C9BAE]">{sup.supply_id}</span>
+                    <div className="text-[10px] text-[#12B8A6] font-medium flex items-center gap-1 justify-end">
+                      <span>View on Map</span>
+                      <ChevronRight className="w-3 h-3" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>

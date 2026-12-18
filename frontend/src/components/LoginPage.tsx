@@ -321,7 +321,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onCancel }
           )}
 
           {/* Registration specific fields: Name & Organization */}
-          {(isRegister || name) && (
+          {(isRegister || Boolean(orgName) || Boolean(name)) && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label className="block text-xs font-semibold text-[#172033] mb-1">

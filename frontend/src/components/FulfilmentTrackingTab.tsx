@@ -46,26 +46,37 @@ export const FulfilmentTrackingTab: React.FC<FulfilmentTrackingTabProps> = ({
   const [notes, setNotes] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [quickBusyId, setQuickBusyId] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleQuickDispatch = async (alloc: AllocationRecord) => {
+    setErrorMsg(null);
     setQuickBusyId(alloc.allocation_id);
     try {
       await onDispatch(alloc.allocation_id, alloc.approved_quantity, "Loaded onto relief vehicle");
+    } catch (err: any) {
+      setErrorMsg(err?.message || "Failed to update delivery status.");
     } finally {
       setQuickBusyId(null);
     }
   };
 
   const handleQuickConfirm = async (alloc: AllocationRecord) => {
+    setErrorMsg(null);
     setQuickBusyId(alloc.allocation_id);
+    const remainingToReceive =
+      alloc.allocation_status === "Partially Received"
+        ? Math.max(0, alloc.approved_quantity - (alloc.received_quantity || 0))
+        : alloc.dispatched_quantity || alloc.approved_quantity;
     try {
       await onConfirmDelivery(
         alloc.allocation_id,
-        alloc.dispatched_quantity || alloc.approved_quantity,
+        remainingToReceive,
         isRequester
           ? `Received at ${authUser?.organisationName || "St. Jude Shelter"}`
           : "Full quantity confirmed"
       );
+    } catch (err: any) {
+      setErrorMsg(err?.message || "Failed to confirm delivery.");
     } finally {
       setQuickBusyId(null);
     }
@@ -73,22 +84,37 @@ export const FulfilmentTrackingTab: React.FC<FulfilmentTrackingTabProps> = ({
 
   const isRelevantToUser = (a: AllocationRecord) => {
     if (isRequester) {
-      return a.request_id === "REQ-101" || a.request_id === "REQ-104" || a.request_id.includes(authUser?.uid || "REQ-USR-1");
+      const req = requests.find((r) => r.request_id === a.request_id);
+      if (req && authUser?.uid && req.requester_id === authUser.uid) return true;
+      if (req?.requester_name && authUser?.organisationName) {
+        return req.requester_name.toLowerCase().includes(authUser.organisationName.toLowerCase().slice(0, 8));
+      }
+      return false;
     }
     if (isDonor) {
-      return a.supply_id === "SUP-202" || a.supply_id.includes(authUser?.uid || "DONOR-USR-2");
+      const sup = supplies.find((s) => s.supply_id === a.supply_id);
+      if (sup && authUser?.uid && sup.donor_id === authUser.uid) return true;
+      if (sup?.donor_name && authUser?.organisationName) {
+        return sup.donor_name.toLowerCase().includes(authUser.organisationName.toLowerCase().slice(0, 6));
+      }
+      return false;
     }
     return true;
   };
 
   const handleOpenAction = (alloc: AllocationRecord, type: "DISPATCH" | "CONFIRM" | "CANCEL") => {
+    setErrorMsg(null);
     setActiveAlloc(alloc);
     setActionType(type);
     if (type === "DISPATCH") {
       setActionQty(alloc.approved_quantity);
       setNotes("Loaded onto relief vehicle");
     } else if (type === "CONFIRM") {
-      setActionQty(alloc.dispatched_quantity || alloc.approved_quantity);
+      const remaining =
+        alloc.allocation_status === "Partially Received"
+          ? Math.max(1, alloc.approved_quantity - (alloc.received_quantity || 0))
+          : alloc.dispatched_quantity || alloc.approved_quantity;
+      setActionQty(remaining);
       setNotes(isRequester ? `Received at ${authUser?.organisationName || "St. Jude Shelter"}` : "Full quantity received");
     } else {
       setNotes("Cancelled by coordinator");
@@ -97,6 +123,7 @@ export const FulfilmentTrackingTab: React.FC<FulfilmentTrackingTabProps> = ({
 
   const handleExecuteAction = async () => {
     if (!activeAlloc || !actionType) return;
+    setErrorMsg(null);
     setIsSubmitting(true);
     try {
       if (actionType === "DISPATCH") {
@@ -109,7 +136,7 @@ export const FulfilmentTrackingTab: React.FC<FulfilmentTrackingTabProps> = ({
       setActiveAlloc(null);
       setActionType(null);
     } catch (err: any) {
-      alert(`Delivery update error: ${err.message || "Failed"}`);
+      setErrorMsg(err?.message || "Failed to update delivery.");
     } finally {
       setIsSubmitting(false);
     }
@@ -118,6 +145,7 @@ export const FulfilmentTrackingTab: React.FC<FulfilmentTrackingTabProps> = ({
   const statusLabels: Record<string, string> = {
     Reserved: "Reserved",
     Dispatched: "On the Way",
+    "Partially Received": "Partially Received",
     Received: "Delivered",
     Disputed: "Issue Reported",
     Cancelled: "Cancelled",
@@ -221,6 +249,15 @@ export const FulfilmentTrackingTab: React.FC<FulfilmentTrackingTabProps> = ({
       </div>
 
       {/* Deliveries List */}
+      {errorMsg && (
+        <div className="p-3 rounded-xl bg-[#FEF2F2] border border-[#FEE2E2] text-xs font-semibold text-[#F04452] flex items-center justify-between gap-2">
+          <span>{errorMsg}</span>
+          <button onClick={() => setErrorMsg(null)} className="p-1 cursor-pointer">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       <div className="space-y-4">
         {filteredAllocations.length === 0 ? (
           <div className="resq-surface rounded-2xl p-8 text-center bg-[#FFFFFF]">
@@ -240,10 +277,11 @@ export const FulfilmentTrackingTab: React.FC<FulfilmentTrackingTabProps> = ({
 
             const isDelivered = alloc.allocation_status === "Received";
             const isInTransit = alloc.allocation_status === "Dispatched";
+            const isPartiallyReceived = alloc.allocation_status === "Partially Received";
             const isReserved = alloc.allocation_status === "Reserved";
             const isDisputed = alloc.allocation_status === "Disputed";
             const isCancelled = alloc.allocation_status === "Cancelled";
-            const stage = isDelivered ? 3 : isInTransit ? 2 : 1;
+            const stage = isDelivered ? 3 : isInTransit || isPartiallyReceived ? 2 : 1;
 
             return (
               <div
@@ -371,7 +409,7 @@ export const FulfilmentTrackingTab: React.FC<FulfilmentTrackingTabProps> = ({
                       </>
                     )}
 
-                    {isInTransit && (
+                    {(isInTransit || isPartiallyReceived) && (
                       <>
                         <button
                           onClick={() => handleOpenAction(alloc, "CONFIRM")}
@@ -395,7 +433,7 @@ export const FulfilmentTrackingTab: React.FC<FulfilmentTrackingTabProps> = ({
                       </>
                     )}
 
-                    {!isDelivered && !isCancelled && !isRequester && !isDonor && (
+                    {!isDelivered && !isPartiallyReceived && !isCancelled && !isRequester && !isDonor && (
                       <button
                         onClick={() => handleOpenAction(alloc, "CANCEL")}
                         className="px-3 py-2 rounded-xl text-xs font-semibold text-[#687386] hover:text-[#F04452] hover:bg-[#FEF2F2] transition-colors cursor-pointer"

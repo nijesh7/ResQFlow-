@@ -21,7 +21,10 @@ import {
 import {
   checkBackendHealth,
   fetchAllocationRecommendations,
-  approveAllocationAPI
+  approveAllocationAPI,
+  dispatchDeliveryAPI,
+  confirmDeliveryAPI,
+  cancelAllocationAPI
 } from "@/lib/api";
 import {
   saveRequestToFirestore,
@@ -331,6 +334,7 @@ export default function Home() {
     overrideReason?: string
   ) => {
     const idempotencyKey = `IDEMP-${Date.now()}-${rec.recommendation_id}`;
+    const actor = authUser?.displayName ? `${authUser.displayName} (${currentRole})` : `COORD-${currentRole}`;
 
     // 1. Transactional stock reservation
     const newRecord = await approveAllocationAPI(
@@ -338,21 +342,27 @@ export default function Home() {
       rec.request_id,
       rec.supply_id,
       approvedQty,
-      authUser?.displayName ? `${authUser.displayName} (${currentRole})` : `COORD-${currentRole}`,
-      overrideReason
+      actor,
+      overrideReason,
+      rec.unit
     );
+
+    const targetSupply = supplies.find((s) => s.supply_id === rec.supply_id);
+    const prevAvail = targetSupply ? targetSupply.available_quantity : rec.remaining_stock_after + rec.proposed_quantity;
+    const newAvailAfter = Math.max(0, prevAvail - approvedQty);
+    const newReservedAfter = (targetSupply?.reserved_quantity || 0) + approvedQty;
 
     // 2. Safely deduct available stock and increase reserved stock
     setSupplies((prev) =>
       prev.map((s) => {
         if (s.supply_id === rec.supply_id) {
-          const newAvail = Math.max(0, s.available_quantity - approvedQty);
-          const newReserved = s.reserved_quantity + approvedQty;
+          const updatedAvail = Math.max(0, s.available_quantity - approvedQty);
+          const updatedReserved = s.reserved_quantity + approvedQty;
           return {
             ...s,
-            available_quantity: newAvail,
-            reserved_quantity: newReserved,
-            status: newAvail === 0 ? "Depleted" : s.status,
+            available_quantity: updatedAvail,
+            reserved_quantity: updatedReserved,
+            status: updatedAvail === 0 ? "Depleted" : s.status,
           };
         }
         return s;
@@ -381,12 +391,12 @@ export default function Home() {
     // 5. Audit Log
     const audit: AuditLogEntry = {
       audit_id: `AUD-${Date.now().toString(36).toUpperCase()}`,
-      actor_id: authUser?.displayName ? `${authUser.displayName} (${currentRole})` : `COORD-${currentRole}`,
+      actor_id: actor,
       action: "APPROVE_AND_RESERVE_STOCK",
       entity_type: "ALLOCATION",
       entity_id: newRecord.allocation_id,
-      previous_state: { available_quantity: rec.remaining_stock_after + approvedQty },
-      new_state: { available_quantity: rec.remaining_stock_after, reserved_quantity: approvedQty },
+      previous_state: { available_quantity: prevAvail },
+      new_state: { available_quantity: newAvailAfter, reserved_quantity: newReservedAfter },
       reason: overrideReason || "Coordinator verified and approved recommendation",
       timestamp: new Date().toISOString(),
     };
@@ -412,6 +422,9 @@ export default function Home() {
   };
 
   const handleDispatch = async (allocId: string, qty: number, driverInfo: string) => {
+    const actor = authUser?.displayName || "DISPATCH-LOGISTICS";
+    await dispatchDeliveryAPI(allocId, qty, actor, driverInfo);
+
     setAllocations((prev) =>
       prev.map((a) =>
         a.allocation_id === allocId
@@ -427,7 +440,7 @@ export default function Home() {
 
     const audit: AuditLogEntry = {
       audit_id: `AUD-${Date.now().toString(36).toUpperCase()}`,
-      actor_id: authUser?.displayName || "DISPATCH-LOGISTICS",
+      actor_id: actor,
       action: "DISPATCH_AID_SUPPLIES",
       entity_type: "ALLOCATION",
       entity_id: allocId,
@@ -436,28 +449,45 @@ export default function Home() {
       timestamp: new Date().toISOString(),
     };
     setAuditLogs((prev) => [audit, ...prev]);
+    saveAuditLogToFirestore(audit);
 
-    addNotification("Aid Dispatched", `Consignment ${allocId} marked as in-transit with ${qty} units.`, "info");
+    addNotification("Aid Dispatched", `Delivery ${allocId} marked as on the way with ${qty} units.`, "info");
   };
 
   const handleConfirmDelivery = async (allocId: string, receivedQty: number, notes?: string) => {
     const alloc = allocations.find((a) => a.allocation_id === allocId);
-    const isDisputed = Boolean(notes && receivedQty < (alloc?.approved_quantity || 0));
+    if (!alloc) return;
+
+    const actor = authUser?.displayName || "RECIPIENT-VERIFIED";
+    await confirmDeliveryAPI(allocId, receivedQty, actor, notes);
+
+    const totalReceived =
+      alloc.allocation_status === "Partially Received"
+        ? Math.min(alloc.approved_quantity, (alloc.received_quantity || 0) + receivedQty)
+        : Math.min(alloc.approved_quantity, receivedQty);
+
+    const isComplete = totalReceived >= alloc.approved_quantity;
+    const hasDiscrepancyNote = Boolean(notes && !isComplete && /damag|missing|short|discrep|lost|broken/i.test(notes));
+    const nextStatus = isComplete
+      ? "Received"
+      : hasDiscrepancyNote
+      ? "Disputed"
+      : "Partially Received";
 
     setAllocations((prev) =>
       prev.map((a) =>
         a.allocation_id === allocId
           ? {
               ...a,
-              allocation_status: isDisputed ? "Disputed" : "Received",
-              received_quantity: receivedQty,
+              allocation_status: nextStatus,
+              received_quantity: totalReceived,
               updated_at: new Date().toISOString(),
             }
           : a
       )
     );
 
-    if (!isDisputed && alloc) {
+    if (nextStatus === "Received") {
       setRequests((prev) =>
         prev.map((r) =>
           r.request_id === alloc.request_id && (r.quantity_fulfilled || 0) >= r.quantity_required
@@ -469,26 +499,37 @@ export default function Home() {
 
     const audit: AuditLogEntry = {
       audit_id: `AUD-${Date.now().toString(36).toUpperCase()}`,
-      actor_id: authUser?.displayName || "RECIPIENT-VERIFIED",
+      actor_id: actor,
       action: "CONFIRM_DELIVERY_RECEIPT",
       entity_type: "ALLOCATION",
       entity_id: allocId,
-      new_state: { status: isDisputed ? "Disputed" : "Received", received_quantity: receivedQty },
-      reason: notes || "Full quantity confirmed at shelter reception",
+      new_state: { status: nextStatus, received_quantity: totalReceived },
+      reason: notes || "Delivery confirmed at shelter",
       timestamp: new Date().toISOString(),
     };
     setAuditLogs((prev) => [audit, ...prev]);
+    saveAuditLogToFirestore(audit);
 
     addNotification(
-      isDisputed ? "Delivery Discrepancy Reported" : "Delivery Confirmed",
-      `Consignment ${allocId} received: ${receivedQty} units.`,
-      isDisputed ? "critical" : "success"
+      nextStatus === "Disputed"
+        ? "Delivery Discrepancy Reported"
+        : nextStatus === "Partially Received"
+        ? "Partial Delivery Confirmed"
+        : "Delivery Confirmed",
+      `Delivery ${allocId}: ${totalReceived} of ${alloc.approved_quantity} ${alloc.unit} received.`,
+      nextStatus === "Disputed" ? "critical" : "success"
     );
   };
 
   const handleCancelAllocation = async (allocId: string, reason: string) => {
     const alloc = allocations.find((a) => a.allocation_id === allocId);
     if (!alloc) return;
+    if (alloc.allocation_status === "Received" || alloc.allocation_status === "Partially Received" || alloc.allocation_status === "Cancelled") {
+      return;
+    }
+
+    const actor = authUser?.displayName ? `${authUser.displayName} (${currentRole})` : `COORD-${currentRole}`;
+    await cancelAllocationAPI(allocId, actor, reason);
 
     setSupplies((prev) =>
       prev.map((s) => {
@@ -528,7 +569,7 @@ export default function Home() {
 
     const audit: AuditLogEntry = {
       audit_id: `AUD-${Date.now().toString(36).toUpperCase()}`,
-      actor_id: authUser?.displayName ? `${authUser.displayName} (${currentRole})` : `COORD-${currentRole}`,
+      actor_id: actor,
       action: "CANCEL_ALLOCATION_AND_RELEASE_STOCK",
       entity_type: "ALLOCATION",
       entity_id: allocId,
@@ -536,10 +577,11 @@ export default function Home() {
       timestamp: new Date().toISOString(),
     };
     setAuditLogs((prev) => [audit, ...prev]);
+    saveAuditLogToFirestore(audit);
 
     addNotification(
       "Stock Released",
-      `Allocation ${allocId} cancelled. Stock restored to available depot inventory.`,
+      `Delivery ${allocId} cancelled. Stock restored to available warehouse inventory.`,
       "info"
     );
   };

@@ -45,7 +45,7 @@ export const INITIAL_DEMO_REQUESTS: AidRequest[] = [
     item_category: "WATER",
     description: "Urgent potable drinking water needed for elderly evacuees and children cut off by flash floods.",
     quantity_required: 400,
-    quantity_fulfilled: 0,
+    quantity_fulfilled: 200,
     unit: "liters",
     urgency: "CRITICAL",
     location: {
@@ -56,7 +56,7 @@ export const INITIAL_DEMO_REQUESTS: AidRequest[] = [
     },
     needed_by: new Date(Date.now() + 6 * 3600 * 1000).toISOString(),
     created_at: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
-    status: "Submitted",
+    status: "Partially Allocated",
     verification_status: "Verified"
   },
   {
@@ -157,8 +157,8 @@ export const INITIAL_DEMO_SUPPLIES: SupplyOffer[] = [
     item_category: "WATER",
     description: "Clean drinking water in sealed 20-liter food-grade containers.",
     total_quantity: 600,
-    available_quantity: 600,
-    reserved_quantity: 0,
+    available_quantity: 400,
+    reserved_quantity: 200,
     unit: "liters",
     location: {
       lat: 13.0900,

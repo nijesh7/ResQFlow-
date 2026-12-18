@@ -39,7 +39,7 @@ class TransactionalReservationService:
         approved_quantity: float,
         coordinator_id: str,
         override_reason: Optional[str] = None
-    ) -> Tuple[AllocationRecord, AuditLogEntry]:
+    ) -> Tuple[AllocationRecord, Optional[AuditLogEntry]]:
         """
         Executes safe atomic reservation:
         1. Checks idempotency key to prevent double allocation on network retry
@@ -165,7 +165,7 @@ class TransactionalReservationService:
                 raise StockReservationError(f"Allocation '{allocation_id}' not found", "ALLOCATION_NOT_FOUND")
 
             alloc = self.allocations_db[allocation_id]
-            if alloc.allocation_status in [AllocationStatus.CANCELLED, AllocationStatus.RECEIVED]:
+            if alloc.allocation_status in [AllocationStatus.CANCELLED, AllocationStatus.RECEIVED, AllocationStatus.PARTIALLY_RECEIVED]:
                 raise StockReservationError(f"Cannot cancel allocation in state '{alloc.allocation_status}'", "INVALID_STATE")
 
             # Release stock back to supply

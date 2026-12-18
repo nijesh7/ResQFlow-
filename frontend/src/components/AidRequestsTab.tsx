@@ -147,10 +147,11 @@ export const AidRequestsTab: React.FC<AidRequestsTabProps> = ({
 
   // Check if a request belongs to the active shelter
   const isMyShelterRequest = (r: AidRequest) => {
-    const shelterKey = (authUser?.organisationName || "St. Jude").toLowerCase();
-    const nameMatch = r.requester_name && r.requester_name.toLowerCase().includes(shelterKey.slice(0, 8));
-    const uidMatch = r.requester_id === authUser?.uid || r.requester_id === "REQ-USR-1";
-    return nameMatch || uidMatch;
+    if (authUser?.uid && r.requester_id === authUser.uid) return true;
+    if (authUser?.organisationName && r.requester_name) {
+      return r.requester_name.toLowerCase().includes(authUser.organisationName.toLowerCase().slice(0, 8));
+    }
+    return false;
   };
 
   const myShelterRequests = requests.filter(isMyShelterRequest);
@@ -415,7 +416,25 @@ export const AidRequestsTab: React.FC<AidRequestsTabProps> = ({
       </div>
 
       {/* 2. Main Data Table or Cards View */}
-      {viewLayout === "TABLE" ? (
+      {filtered.length === 0 ? (
+        <div className="resq-surface rounded-2xl p-8 text-center bg-[#FFFFFF] space-y-2">
+          <HeartHandshake className="w-8 h-8 text-[#8C9BAE] mx-auto opacity-50" />
+          <h4 className="font-bold text-sm text-[#172033]">No requests match your filters</h4>
+          <p className="text-xs text-[#687386]">Try clearing your search or switching filters.</p>
+          <button
+            onClick={() => {
+              setSearchTerm("");
+              setFilterCategory("ALL");
+              setFilterUrgency("ALL");
+              setFilterStatus("ALL");
+              if (isRequester) setScopeFilter("ALL");
+            }}
+            className="mt-2 px-3.5 py-1.5 rounded-xl bg-[#F7F8FA] hover:bg-[#EEF2F6] border border-[#E7EAF0] text-xs font-semibold text-[#172033] cursor-pointer"
+          >
+            Reset Filters
+          </button>
+        </div>
+      ) : viewLayout === "TABLE" ? (
         <div className="resq-surface rounded-2xl overflow-hidden bg-[#FFFFFF]">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">

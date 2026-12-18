@@ -2,7 +2,7 @@ from datetime import timedelta
 from typing import List
 from difflib import SequenceMatcher
 from ..models.schemas import AidRequest, DuplicateFlag
-from .allocation_engine import haversine_distance_km, normalize_text
+from .allocation_engine import haversine_distance_km, normalize_text, ensure_utc
 
 def text_similarity(a: str, b: str) -> float:
     return SequenceMatcher(None, a.lower(), b.lower()).ratio()
@@ -60,7 +60,7 @@ class DuplicateDetector:
 
                 # Check 4: Created in close time window
                 if r1.created_at and r2.created_at:
-                    time_diff = abs(r1.created_at - r2.created_at)
+                    time_diff = abs(ensure_utc(r1.created_at) - ensure_utc(r2.created_at))
                     if time_diff <= self.time_window:
                         score += 0.15
                         hours_apart = time_diff.total_seconds() / 3600.0

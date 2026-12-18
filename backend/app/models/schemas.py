@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Optional, List, Dict, Any
 from pydantic import BaseModel, Field, field_validator
@@ -54,7 +54,7 @@ class AidRequest(BaseModel):
     urgency: UrgencyLevel = UrgencyLevel.NORMAL
     location: Optional[GeoLocation] = None
     needed_by: Optional[datetime] = None
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     status: RequestStatus = RequestStatus.SUBMITTED
     verification_status: str = "Verified"
 
@@ -131,7 +131,7 @@ class MatchingResult(BaseModel):
     duplicate_flags: List[DuplicateFlag]
     total_requests_evaluated: int
     total_supplies_evaluated: int
-    generated_at: datetime = Field(default_factory=datetime.utcnow)
+    generated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class AllocationApprovalRequest(BaseModel):
     idempotency_key: str
@@ -154,8 +154,8 @@ class AllocationRecord(BaseModel):
     override_reason: Optional[str] = None
     dispatched_quantity: float = 0.0
     received_quantity: float = 0.0
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class DispatchDeliveryRequest(BaseModel):
     allocation_id: str
@@ -179,4 +179,4 @@ class AuditLogEntry(BaseModel):
     previous_state: Optional[Dict[str, Any]] = None
     new_state: Optional[Dict[str, Any]] = None
     reason: Optional[str] = None
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

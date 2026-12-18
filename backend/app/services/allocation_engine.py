@@ -12,6 +12,12 @@ from ..models.schemas import (
     SupplyStatus
 )
 
+def ensure_utc(dt: datetime) -> datetime:
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
 def haversine_distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     """Calculate the great-circle distance between two points in km."""
     R = 6371.0  # Earth's radius in kilometers
@@ -119,8 +125,8 @@ class RulesBasedAllocationEngine:
         def request_sort_key(r: AidRequest):
             rank = urgency_rank.get(r.urgency, 99)
             # Default far future deadline if none
-            deadline_ts = r.needed_by.timestamp() if r.needed_by else float("inf")
-            created_ts = r.created_at.timestamp() if r.created_at else 0
+            deadline_ts = ensure_utc(r.needed_by).timestamp() if r.needed_by else float("inf")
+            created_ts = ensure_utc(r.created_at).timestamp() if r.created_at else 0
             return (rank, deadline_ts, created_ts)
 
         sorted_requests = sorted(active_requests, key=request_sort_key)
@@ -151,12 +157,12 @@ class RulesBasedAllocationEngine:
 
                 # Expiry check: Must not be expired already, and must not expire before needed_by
                 if s.expiry_at:
-                    s_exp = s.expiry_at.replace(tzinfo=timezone.utc) if s.expiry_at.tzinfo is None else s.expiry_at
-                    cur_now = self.now.replace(tzinfo=timezone.utc) if self.now.tzinfo is None else self.now
+                    s_exp = ensure_utc(s.expiry_at)
+                    cur_now = ensure_utc(self.now)
                     if s_exp <= cur_now:
                         continue
                     if req.needed_by:
-                        r_need = req.needed_by.replace(tzinfo=timezone.utc) if req.needed_by.tzinfo is None else req.needed_by
+                        r_need = ensure_utc(req.needed_by)
                         if s_exp < r_need:
                             continue
 
@@ -193,7 +199,7 @@ class RulesBasedAllocationEngine:
             # 3. Available quantity (can satisfy full need)
             def supply_sort_key(item):
                 s = item["supply"]
-                expiry_ts = s.expiry_at.timestamp() if s.expiry_at else float("inf")
+                expiry_ts = ensure_utc(s.expiry_at).timestamp() if s.expiry_at else float("inf")
                 dist = item["distance_km"] if item["distance_km"] is not None else 99999.0
                 return (expiry_ts, dist)
 
@@ -238,7 +244,7 @@ class RulesBasedAllocationEngine:
 
                 # Deadline
                 if req.needed_by:
-                    time_diff = (req.needed_by.replace(tzinfo=timezone.utc) - self.now.replace(tzinfo=timezone.utc)).total_seconds() / 3600.0
+                    time_diff = (ensure_utc(req.needed_by) - ensure_utc(self.now)).total_seconds() / 3600.0
                     if time_diff <= 24:
                         base_score += 30.0
                         reasons.append(f"Imminent deadline within {max(0, int(time_diff))} hours (+30 pts)")
@@ -248,7 +254,7 @@ class RulesBasedAllocationEngine:
 
                 # Expiry considerations
                 if s.expiry_at:
-                    days_to_expiry = (s.expiry_at.replace(tzinfo=timezone.utc) - self.now.replace(tzinfo=timezone.utc)).days
+                    days_to_expiry = (ensure_utc(s.expiry_at) - ensure_utc(self.now)).days
                     if days_to_expiry <= 14:
                         base_score += 25.0
                         reasons.append(f"Stock expires in {days_to_expiry} days; prioritized to prevent spoilage (+25 pts)")

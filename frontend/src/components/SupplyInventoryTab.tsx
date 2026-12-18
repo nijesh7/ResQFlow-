@@ -61,12 +61,25 @@ export const SupplyInventoryTab: React.FC<SupplyInventoryTabProps> = ({
   const [address, setAddress] = useState<string>("Apex Medical Logistics Hub, Chennai");
   const [daysValid, setDaysValid] = useState<number>(30);
 
+  // Auto-sync donor details if authUser changes
+  useEffect(() => {
+    if (authUser?.organisationName) {
+      setDonorName(authUser.organisationName);
+    }
+    if (isDonor) {
+      setScopeFilter("MY_DEPOT");
+    } else {
+      setScopeFilter("ALL");
+    }
+  }, [authUser, isDonor]);
+
   // Check if a supply belongs to the active donor
   const isMyDepotSupply = (s: SupplyOffer) => {
-    const donorKey = (authUser?.organisationName || "Apex").toLowerCase();
-    const nameMatch = s.donor_name && s.donor_name.toLowerCase().includes(donorKey.slice(0, 4));
-    const uidMatch = s.donor_id === authUser?.uid || s.donor_id === "DONOR-USR-2";
-    return nameMatch || uidMatch;
+    if (authUser?.uid && s.donor_id === authUser.uid) return true;
+    if (authUser?.organisationName && s.donor_name) {
+      return s.donor_name.toLowerCase().includes(authUser.organisationName.toLowerCase().slice(0, 6));
+    }
+    return false;
   };
 
   const mySupplies = supplies.filter(isMyDepotSupply);
@@ -396,6 +409,23 @@ export const SupplyInventoryTab: React.FC<SupplyInventoryTabProps> = ({
       </div>
 
       {/* 3. Supplies Grid */}
+      {filtered.length === 0 ? (
+        <div className="resq-surface rounded-2xl p-8 text-center bg-[#FFFFFF] space-y-2">
+          <Package className="w-8 h-8 text-[#8C9BAE] mx-auto opacity-50" />
+          <h4 className="font-bold text-sm text-[#172033]">No supplies match your filters</h4>
+          <p className="text-xs text-[#687386]">Try clearing your search or viewing all warehouses.</p>
+          <button
+            onClick={() => {
+              setSearchTerm("");
+              setSelectedCategory("ALL");
+              if (isDonor) setScopeFilter("ALL");
+            }}
+            className="mt-2 px-3.5 py-1.5 rounded-xl bg-[#F7F8FA] hover:bg-[#EEF2F6] border border-[#E7EAF0] text-xs font-semibold text-[#172033] cursor-pointer"
+          >
+            Reset Filters
+          </button>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filtered.map((sup) => {
           const Icon = getCategoryIcon(sup.item_category);
@@ -472,6 +502,7 @@ export const SupplyInventoryTab: React.FC<SupplyInventoryTabProps> = ({
           );
         })}
       </div>
+      )}
 
       {/* 4. Register Supply Modal */}
       {showModal && (

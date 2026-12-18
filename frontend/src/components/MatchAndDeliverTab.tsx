@@ -58,21 +58,26 @@ export const MatchAndDeliverTab: React.FC<MatchAndDeliverTabProps> = ({
   const [editingRec, setEditingRec] = useState<AllocationRecommendation | null>(null);
   const [customQty, setCustomQty] = useState<number>(0);
   const [overrideReason, setOverrideReason] = useState<string>("");
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const recommendations = matchingResult?.recommendations || [];
   const unfulfilled = matchingResult?.unfulfilled_demands || [];
   const duplicates = matchingResult?.duplicate_flags || [];
 
   const handleQuickApprove = async (rec: AllocationRecommendation) => {
+    setErrorMsg(null);
     setApprovingId(rec.recommendation_id);
     try {
       await onApproveAllocation(rec, rec.proposed_quantity);
+    } catch (err: any) {
+      setErrorMsg(err?.message || "Could not reserve stock for this match.");
     } finally {
       setApprovingId(null);
     }
   };
 
   const handleOpenEdit = (rec: AllocationRecommendation) => {
+    setErrorMsg(null);
     setEditingRec(rec);
     setCustomQty(rec.proposed_quantity);
     setOverrideReason("");
@@ -80,10 +85,13 @@ export const MatchAndDeliverTab: React.FC<MatchAndDeliverTabProps> = ({
 
   const handleConfirmEdit = async () => {
     if (!editingRec) return;
+    setErrorMsg(null);
     setApprovingId(editingRec.recommendation_id);
     try {
       await onApproveAllocation(editingRec, customQty, overrideReason || undefined);
       setEditingRec(null);
+    } catch (err: any) {
+      setErrorMsg(err?.message || "Could not reserve stock for this match.");
     } finally {
       setApprovingId(null);
     }
@@ -115,6 +123,15 @@ export const MatchAndDeliverTab: React.FC<MatchAndDeliverTabProps> = ({
             <span>{isLoading ? "Checking..." : "Refresh Matches"}</span>
           </button>
         </div>
+
+        {errorMsg && (
+          <div className="p-3 rounded-xl bg-[#FEF2F2] border border-[#FEE2E2] text-xs font-semibold text-[#F04452] flex items-center justify-between gap-2">
+            <span>{errorMsg}</span>
+            <button onClick={() => setErrorMsg(null)} className="p-1 cursor-pointer">
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
 
         {duplicates.length > 0 && (
           <div className="rounded-2xl p-3.5 bg-[#FFFBEB] border border-[#FEF3C7] text-xs text-[#92400E] flex items-start gap-2.5">

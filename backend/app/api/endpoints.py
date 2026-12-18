@@ -47,9 +47,9 @@ async def generate_recommendations(payload: MatchingRequest):
 
     # Populate in-memory database for reservation sync
     for r in payload.requests:
-        reservation_service.requests_db[r.request_id] = r.dict()
+        reservation_service.requests_db[r.request_id] = r.model_dump()
     for s in payload.supplies:
-        reservation_service.supplies_db[s.supply_id] = s.dict()
+        reservation_service.supplies_db[s.supply_id] = s.model_dump()
 
     engine = RulesBasedAllocationEngine()
     recs, unfulfilled = engine.run_matching(payload.requests, payload.supplies)
