@@ -45,6 +45,31 @@ export const FulfilmentTrackingTab: React.FC<FulfilmentTrackingTabProps> = ({
   const [actionQty, setActionQty] = useState<number>(0);
   const [notes, setNotes] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [quickBusyId, setQuickBusyId] = useState<string | null>(null);
+
+  const handleQuickDispatch = async (alloc: AllocationRecord) => {
+    setQuickBusyId(alloc.allocation_id);
+    try {
+      await onDispatch(alloc.allocation_id, alloc.approved_quantity, "Loaded onto relief vehicle");
+    } finally {
+      setQuickBusyId(null);
+    }
+  };
+
+  const handleQuickConfirm = async (alloc: AllocationRecord) => {
+    setQuickBusyId(alloc.allocation_id);
+    try {
+      await onConfirmDelivery(
+        alloc.allocation_id,
+        alloc.dispatched_quantity || alloc.approved_quantity,
+        isRequester
+          ? `Received at ${authUser?.organisationName || "St. Jude Shelter"}`
+          : "Full quantity confirmed"
+      );
+    } finally {
+      setQuickBusyId(null);
+    }
+  };
 
   const isRelevantToUser = (a: AllocationRecord) => {
     if (isRequester) {
@@ -327,27 +352,47 @@ export const FulfilmentTrackingTab: React.FC<FulfilmentTrackingTabProps> = ({
 
                   <div className="flex items-center gap-2">
                     {isReserved && !isRequester && (
-                      <button
-                        onClick={() => handleOpenAction(alloc, "DISPATCH")}
-                        className="px-3.5 py-2 rounded-xl bg-[#172033] hover:bg-[#232F48] text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-                      >
-                        <Truck className="w-3.5 h-3.5 text-[#12B8A6]" />
-                        <span>Send Delivery</span>
-                      </button>
+                      <>
+                        <button
+                          onClick={() => handleOpenAction(alloc, "DISPATCH")}
+                          disabled={quickBusyId === alloc.allocation_id}
+                          className="px-3 py-2 rounded-xl bg-[#F7F8FA] hover:bg-[#EEF2F6] border border-[#E7EAF0] text-[#4A5568] text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                          Add Driver Info
+                        </button>
+                        <button
+                          onClick={() => handleQuickDispatch(alloc)}
+                          disabled={quickBusyId === alloc.allocation_id}
+                          className="px-3.5 py-2 rounded-xl bg-[#172033] hover:bg-[#232F48] text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                          <Truck className="w-3.5 h-3.5 text-[#12B8A6]" />
+                          <span>{quickBusyId === alloc.allocation_id ? "Sending..." : "Send Delivery"}</span>
+                        </button>
+                      </>
                     )}
 
                     {isInTransit && (
-                      <button
-                        onClick={() => handleOpenAction(alloc, "CONFIRM")}
-                        className={`px-3.5 py-2 rounded-xl text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-all cursor-pointer ${
-                          isRequester
-                            ? "bg-[#D97706] hover:bg-[#B45309]"
-                            : "bg-[#16A34A] hover:bg-[#15803D]"
-                        }`}
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Confirm Received</span>
-                      </button>
+                      <>
+                        <button
+                          onClick={() => handleOpenAction(alloc, "CONFIRM")}
+                          disabled={quickBusyId === alloc.allocation_id}
+                          className="px-3 py-2 rounded-xl bg-[#F7F8FA] hover:bg-[#EEF2F6] border border-[#E7EAF0] text-[#4A5568] text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                          Report Partial / Note
+                        </button>
+                        <button
+                          onClick={() => handleQuickConfirm(alloc)}
+                          disabled={quickBusyId === alloc.allocation_id}
+                          className={`px-3.5 py-2 rounded-xl text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 ${
+                            isRequester
+                              ? "bg-[#D97706] hover:bg-[#B45309]"
+                              : "bg-[#16A34A] hover:bg-[#15803D]"
+                          }`}
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>{quickBusyId === alloc.allocation_id ? "Saving..." : "Confirm Received"}</span>
+                        </button>
+                      </>
                     )}
 
                     {!isDelivered && !isCancelled && !isRequester && !isDonor && (
@@ -355,7 +400,7 @@ export const FulfilmentTrackingTab: React.FC<FulfilmentTrackingTabProps> = ({
                         onClick={() => handleOpenAction(alloc, "CANCEL")}
                         className="px-3 py-2 rounded-xl text-xs font-semibold text-[#687386] hover:text-[#F04452] hover:bg-[#FEF2F2] transition-colors cursor-pointer"
                       >
-                        Cancel &amp; Release Stock
+                        Cancel
                       </button>
                     )}
                   </div>

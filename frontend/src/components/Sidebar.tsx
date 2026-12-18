@@ -3,15 +3,12 @@
 import React from "react";
 import { UserRole, AuthUser } from "@/types";
 import {
-  LayoutDashboard,
+  Home,
   MapPin,
   HeartHandshake,
   Package,
-  Sparkles,
   Truck,
   BarChart3,
-  ShieldCheck,
-  History,
   LogOut,
   X
 } from "lucide-react";
@@ -27,6 +24,7 @@ interface SidebarProps {
   onOpenLogin: () => void;
   criticalRequestsCount: number;
   availableStockCount: number;
+  readyMatchesCount?: number;
   isOpenMobile: boolean;
   onCloseMobile: () => void;
   onOpenHowItWorks?: () => void;
@@ -39,103 +37,87 @@ export const Sidebar: React.FC<SidebarProps> = ({
   authUser,
   onSignOut,
   criticalRequestsCount,
+  readyMatchesCount = 0,
   isOpenMobile,
   onCloseMobile,
 }) => {
   const ROLE_NAV_CONFIG: Record<
     UserRole,
     {
-      roleTitle: string;
-      roleHint: string;
-      allowedTabs: string[];
+      mainTabs: string[];
+      secondaryTabs: string[];
       customLabels: Record<string, string>;
     }
   > = {
     COORDINATOR: {
-      roleTitle: "Coordinator",
-      roleHint: "Review requests, match supplies, and dispatch deliveries",
-      allowedTabs: [
-        "OVERVIEW",
-        "REQUESTS",
-        "SUPPLIES",
-        "ALLOCATIONS",
-        "FULFILMENT",
-        "MAP",
-        "ANALYTICS",
-        "AUDIT",
-      ],
+      mainTabs: ["OVERVIEW", "REQUESTS", "SUPPLIES", "SEND", "MAP"],
+      secondaryTabs: ["REPORTS"],
       customLabels: {
-        OVERVIEW: "Dashboard",
-        REQUESTS: "Aid Requests",
-        SUPPLIES: "Supply Stock",
-        ALLOCATIONS: "Match Supplies",
-        FULFILMENT: "Deliveries",
-        MAP: "Operations Map",
-        ANALYTICS: "Analytics",
-        AUDIT: "Activity Log",
+        OVERVIEW: "Home",
+        REQUESTS: "Requests",
+        SUPPLIES: "Supplies",
+        SEND: "Match & Deliver",
+        MAP: "Map",
+        REPORTS: "Reports & Admin",
       },
     },
     REQUESTER: {
-      roleTitle: "Shelter (Requester)",
-      roleHint: "Ask for emergency items and confirm when they arrive",
-      allowedTabs: ["REQUESTS", "FULFILMENT", "MAP"],
+      mainTabs: ["REQUESTS", "FULFILMENT", "MAP"],
+      secondaryTabs: [],
       customLabels: {
-        REQUESTS: "My Shelter Requests",
-        FULFILMENT: "Incoming Deliveries",
-        MAP: "Operations Map",
+        REQUESTS: "My Requests",
+        FULFILMENT: "My Deliveries",
+        MAP: "Map",
       },
     },
     DONOR: {
-      roleTitle: "Donor / Warehouse",
-      roleHint: "Add available supplies and track outbound deliveries",
-      allowedTabs: ["SUPPLIES", "FULFILMENT", "ANALYTICS", "MAP"],
+      mainTabs: ["SUPPLIES", "FULFILMENT", "MAP"],
+      secondaryTabs: ["REPORTS"],
       customLabels: {
         SUPPLIES: "My Supplies",
-        FULFILMENT: "Outbound Deliveries",
-        ANALYTICS: "Donation Impact",
-        MAP: "Operations Map",
+        FULFILMENT: "Deliveries",
+        MAP: "Map",
+        REPORTS: "Impact & Reports",
       },
     },
     ADMIN: {
-      roleTitle: "Administrator",
-      roleHint: "Verify partner organizations and inspect activity history",
-      allowedTabs: ["ADMIN", "AUDIT", "ANALYTICS", "OVERVIEW"],
+      mainTabs: ["REPORTS", "OVERVIEW", "MAP"],
+      secondaryTabs: [],
       customLabels: {
-        ADMIN: "Partners & Setup",
-        AUDIT: "Activity Log",
-        ANALYTICS: "Analytics",
-        OVERVIEW: "Dashboard",
+        REPORTS: "Partners & Logs",
+        OVERVIEW: "Home",
+        MAP: "Map",
       },
     },
   };
 
-  const currentRoleNav = ROLE_NAV_CONFIG[currentRole] || ROLE_NAV_CONFIG.COORDINATOR;
+  const config = ROLE_NAV_CONFIG[currentRole] || ROLE_NAV_CONFIG.COORDINATOR;
 
   const allNavItems = [
     {
       id: "OVERVIEW",
-      label: "Dashboard",
-      icon: LayoutDashboard,
+      label: "Home",
+      icon: Home,
       badge: null,
     },
     {
       id: "REQUESTS",
-      label: "Aid Requests",
+      label: "Requests",
       icon: HeartHandshake,
       badge: criticalRequestsCount > 0 ? `${criticalRequestsCount} urgent` : null,
       badgeVariant: "critical",
     },
     {
       id: "SUPPLIES",
-      label: "Supply Stock",
+      label: "Supplies",
       icon: Package,
       badge: null,
     },
     {
-      id: "ALLOCATIONS",
-      label: "Match Supplies",
-      icon: Sparkles,
-      badge: "Smart",
+      id: "SEND",
+      label: "Match & Deliver",
+      icon: Truck,
+      badge: readyMatchesCount > 0 ? `${readyMatchesCount} ready` : null,
       badgeVariant: "turquoise",
     },
     {
@@ -146,150 +128,115 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
     {
       id: "MAP",
-      label: "Operations Map",
+      label: "Map",
       icon: MapPin,
       badge: null,
     },
     {
-      id: "ANALYTICS",
-      label: "Analytics",
+      id: "REPORTS",
+      label: "Reports & Admin",
       icon: BarChart3,
-      badge: null,
-    },
-    {
-      id: "ADMIN",
-      label: "Partners & Setup",
-      icon: ShieldCheck,
-      badge: null,
-    },
-    {
-      id: "AUDIT",
-      label: "Activity Log",
-      icon: History,
       badge: null,
     },
   ];
 
-  const navItems = currentRoleNav.allowedTabs
-    .map((tabId) => allNavItems.find((item) => item.id === tabId))
-    .filter((item): item is NonNullable<typeof item> => Boolean(item))
-    .map((item) => ({
-      ...item,
-      label: currentRoleNav.customLabels[item.id] || item.label,
-    }));
+  const getItems = (ids: string[]) =>
+    ids
+      .map((id) => allNavItems.find((item) => item.id === id))
+      .filter((item): item is NonNullable<typeof item> => Boolean(item))
+      .map((item) => ({
+        ...item,
+        label: config.customLabels[item.id] || item.label,
+      }));
 
-  const roleStyles: Record<UserRole, { bg: string; text: string; border: string }> = {
-    COORDINATOR: { bg: "bg-[#FEF2F2]", text: "text-[#F04452]", border: "border-[#FEE2E2]" },
-    REQUESTER: { bg: "bg-[#FFFBEB]", text: "text-[#B45309]", border: "border-[#FEF3C7]" },
-    DONOR: { bg: "bg-[#F0FDFA]", text: "text-[#0F766E]", border: "border-[#CCFBF1]" },
-    ADMIN: { bg: "bg-[#F5F3FF]", text: "text-[#7C3AED]", border: "border-[#EDE9FE]" },
+  const mainItems = getItems(config.mainTabs);
+  const secondaryItems = getItems(config.secondaryTabs);
+
+  const renderNavButton = (item: ReturnType<typeof getItems>[number]) => {
+    const Icon = item.icon;
+    const isActive = activeTab === item.id;
+    return (
+      <button
+        key={item.id}
+        onClick={() => {
+          onNavigateTab(item.id);
+          onCloseMobile();
+        }}
+        className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm transition-all group cursor-pointer ${
+          isActive
+            ? "bg-[#F7F8FA] text-[#172033] font-bold border border-[#E7EAF0]"
+            : "text-[#4A5568] font-medium hover:text-[#172033] hover:bg-[#FAFBFD]"
+        }`}
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <Icon
+            className={`w-4 h-4 shrink-0 transition-colors ${
+              isActive ? "text-[#F04452]" : "text-[#687386] group-hover:text-[#172033]"
+            }`}
+          />
+          <span className="truncate">{item.label}</span>
+        </div>
+
+        {item.badge && (
+          <span
+            className={`text-[10px] font-bold px-2 py-0.5 rounded-full leading-none shrink-0 ${
+              item.badgeVariant === "critical"
+                ? "bg-[#FEF2F2] text-[#F04452]"
+                : "bg-[#F0FDFA] text-[#0F766E]"
+            }`}
+          >
+            {item.badge}
+          </span>
+        )}
+      </button>
+    );
   };
-
-  const roleStyle = roleStyles[currentRole] || roleStyles.COORDINATOR;
 
   const sidebarContent = (
     <div className="flex flex-col h-full bg-[#FFFFFF] border-r border-[#E7EAF0] text-[#172033] select-none">
-      {/* Brand Logo */}
-      <div className="p-4 border-b border-[#E7EAF0] space-y-3">
-        <div className="flex items-center justify-between">
-          <ResQLogo variant="full" size="sm" animated={false} showTagline={false} />
-
-          <button
-            onClick={onCloseMobile}
-            className="lg:hidden p-1.5 rounded-lg text-[#687386] hover:text-[#172033] hover:bg-[#F7F8FA] transition-colors cursor-pointer"
-            aria-label="Close sidebar"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Simple Role Summary Box */}
-        <div className={`p-2.5 rounded-xl border ${roleStyle.bg} ${roleStyle.border}`}>
-          <div className={`text-[11px] font-bold ${roleStyle.text}`}>
-            {currentRoleNav.roleTitle} View
-          </div>
-          <p className="text-[11px] text-[#4A5568] mt-0.5 leading-snug">
-            {currentRoleNav.roleHint}
-          </p>
-        </div>
+      {/* Brand */}
+      <div className="h-14 px-4 border-b border-[#E7EAF0] flex items-center justify-between">
+        <ResQLogo variant="full" size="sm" animated={false} showTagline={false} />
+        <button
+          onClick={onCloseMobile}
+          className="lg:hidden p-1.5 rounded-lg text-[#687386] hover:text-[#172033] hover:bg-[#F7F8FA] transition-colors cursor-pointer"
+          aria-label="Close menu"
+        >
+          <X className="w-5 h-5" />
+        </button>
       </div>
 
-      {/* Navigation Links */}
+      {/* Navigation */}
       <nav className="flex-1 py-4 px-3 overflow-y-auto space-y-1" aria-label="Main navigation">
-        <div className="px-3 mb-2">
-          <span className="text-[10px] font-bold text-[#8C9BAE] uppercase tracking-wider">
-            Menu
-          </span>
-        </div>
+        {mainItems.map(renderNavButton)}
 
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              onClick={() => {
-                onNavigateTab(item.id);
-                onCloseMobile();
-              }}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] transition-all group cursor-pointer ${
-                isActive
-                  ? "bg-[#F7F8FA] text-[#172033] font-semibold border border-[#E7EAF0]"
-                  : "text-[#4A5568] font-medium hover:text-[#172033] hover:bg-[#FAFBFD]"
-              }`}
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <Icon
-                  className={`w-4 h-4 shrink-0 transition-colors ${
-                    isActive ? "text-[#F04452]" : "text-[#687386] group-hover:text-[#172033]"
-                  }`}
-                />
-                <span className="truncate">{item.label}</span>
-              </div>
-
-              {item.badge && (
-                <span
-                  className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md leading-none shrink-0 ${
-                    item.badgeVariant === "critical"
-                      ? "bg-[#FEF2F2] text-[#F04452] border border-[#FEE2E2]"
-                      : item.badgeVariant === "turquoise"
-                      ? "bg-[#F0FDFA] text-[#0F766E] border border-[#CCFBF1]"
-                      : "bg-[#F1F5F9] text-[#64748B]"
-                  }`}
-                >
-                  {item.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
-
-        {/* Active Disaster Context */}
-        <div className="pt-4 px-1">
-          <div className="p-3 rounded-xl bg-[#F7F8FA] border border-[#E7EAF0]">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#172033]">
-              <span className="w-2 h-2 rounded-full bg-[#F04452]" />
-              <span>Active Incident</span>
-            </div>
-            <p className="text-[11px] text-[#687386] mt-1 leading-snug">
-              Cyclone Michaung &bull; Chennai Coastal Relief
-            </p>
+        {secondaryItems.length > 0 && (
+          <div className="pt-4 mt-4 border-t border-[#E7EAF0] space-y-1">
+            {secondaryItems.map(renderNavButton)}
           </div>
-        </div>
+        )}
       </nav>
 
-      {/* Signed-in User */}
-      <div className="p-3 border-t border-[#E7EAF0] bg-[#FFFFFF]">
-        <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#FAFBFD] border border-[#E7EAF0]">
+      {/* Active Disaster Tag + User */}
+      <div className="p-3 border-t border-[#E7EAF0] space-y-2.5 bg-[#FFFFFF]">
+        <div className="px-3 py-2 rounded-xl bg-[#FEF2F2]/60 border border-[#FEE2E2] flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-[#F04452] shrink-0" />
+          <div className="min-w-0">
+            <div className="text-[11px] font-bold text-[#172033] truncate">Cyclone Michaung</div>
+            <div className="text-[10px] text-[#687386] truncate">Chennai Relief Active</div>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between p-2 rounded-xl bg-[#FAFBFD] border border-[#E7EAF0]">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-lg bg-[#172033] text-white font-bold text-xs flex items-center justify-center shrink-0">
               {authUser?.displayName ? authUser.displayName.charAt(0).toUpperCase() : "P"}
             </div>
             <div className="min-w-0 text-left">
-              <div className="text-[12px] font-semibold text-[#172033] truncate">
+              <div className="text-xs font-semibold text-[#172033] truncate">
                 {authUser?.displayName || "Priya Sharma"}
               </div>
-              <div className="text-[10px] text-[#687386] truncate">
+              <div className="text-[11px] text-[#687386] truncate">
                 {authUser?.organisationName || "Coastal Relief"}
               </div>
             </div>
@@ -309,7 +256,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      <aside className="hidden lg:block w-64 h-screen fixed inset-y-0 left-0 z-40">
+      <aside className="hidden lg:block w-60 h-screen fixed inset-y-0 left-0 z-40">
         {sidebarContent}
       </aside>
 

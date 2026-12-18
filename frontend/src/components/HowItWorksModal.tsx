@@ -269,12 +269,12 @@ export const HowItWorksModal: React.FC<HowItWorksModalProps> = ({
                   </button>
                   <button
                     onClick={() => {
-                      if (onNavigateTab) onNavigateTab("ALLOCATIONS");
+                      if (onNavigateTab) onNavigateTab("SEND");
                       onClose();
                     }}
                     className="px-3.5 py-2 rounded-xl bg-[#172033] hover:bg-[#232F48] text-white text-xs font-semibold cursor-pointer transition-colors flex items-center gap-1.5"
                   >
-                    <span>2. Try AI Matchmaker</span>
+                    <span>2. Match &amp; Deliver</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>

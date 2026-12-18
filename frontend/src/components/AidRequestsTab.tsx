@@ -44,10 +44,17 @@ export const AidRequestsTab: React.FC<AidRequestsTabProps> = ({
   const [filterUrgency, setFilterUrgency] = useState<string>("ALL");
   const [filterStatus, setFilterStatus] = useState<string>("ALL");
   const [filterCategory, setFilterCategory] = useState<string>("ALL");
-  const [viewLayout, setViewLayout] = useState<"TABLE" | "CARDS">("TABLE");
+  const [viewLayout, setViewLayout] = useState<"TABLE" | "CARDS">("CARDS");
   const [scopeFilter, setScopeFilter] = useState<"MY_SHELTER" | "ALL">(
     isRequester ? "MY_SHELTER" : "ALL"
   );
+
+  const CATEGORY_UNITS: Record<string, string> = {
+    WATER: "liters",
+    FOOD: "boxes",
+    MEDICINE: "kits",
+    SHELTER: "kits",
+  };
 
   // Form State
   const [category, setCategory] = useState<string>("WATER");
@@ -562,6 +569,9 @@ export const AidRequestsTab: React.FC<AidRequestsTabProps> = ({
                   <h4 className="text-sm font-bold text-[#172033] line-clamp-1 mb-1">
                     {req.requester_name || "Community Relief Camp"}
                   </h4>
+                  <div className="text-xs font-bold text-[#0F766E] mb-1">
+                    Needs {req.quantity_required} {req.unit} of {req.item_category.toLowerCase()}
+                  </div>
                   <p className="text-xs text-[#687386] line-clamp-2 mb-3">
                     {req.description}
                   </p>
@@ -645,7 +655,11 @@ export const AidRequestsTab: React.FC<AidRequestsTabProps> = ({
                   </label>
                   <select
                     value={category}
-                    onChange={(e) => setCategory(e.target.value)}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setCategory(next);
+                      setUnit(CATEGORY_UNITS[next] || "units");
+                    }}
                     className="w-full bg-[#F7F8FA] border border-[#E7EAF0] rounded-xl p-2.5 text-[#172033] focus:outline-none cursor-pointer"
                   >
                     <option value="WATER">Drinking Water</option>

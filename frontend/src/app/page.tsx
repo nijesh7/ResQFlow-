@@ -36,11 +36,9 @@ import { OverviewView } from "@/components/OverviewView";
 import { DisasterMap } from "@/components/DisasterMap";
 import { AidRequestsTab } from "@/components/AidRequestsTab";
 import { SupplyInventoryTab } from "@/components/SupplyInventoryTab";
-import { AllocationEngineTab } from "@/components/AllocationEngineTab";
+import { MatchAndDeliverTab } from "@/components/MatchAndDeliverTab";
 import { FulfilmentTrackingTab } from "@/components/FulfilmentTrackingTab";
-import { AnalyticsTab } from "@/components/AnalyticsTab";
-import { AdminTab } from "@/components/AdminTab";
-import { AuditLogTab } from "@/components/AuditLogTab";
+import { ReportsAndAdminTab } from "@/components/ReportsAndAdminTab";
 import { NotificationDrawer } from "@/components/NotificationDrawer";
 import { LoginPage } from "@/components/LoginPage";
 import { HowItWorksModal } from "@/components/HowItWorksModal";
@@ -80,14 +78,14 @@ const ROLE_DEFAULT_TABS: Record<UserRole, string> = {
   COORDINATOR: "OVERVIEW",
   REQUESTER: "REQUESTS",
   DONOR: "SUPPLIES",
-  ADMIN: "ADMIN",
+  ADMIN: "REPORTS",
 };
 
 const ROLE_ALLOWED_TABS: Record<UserRole, string[]> = {
-  COORDINATOR: ["OVERVIEW", "MAP", "REQUESTS", "SUPPLIES", "ALLOCATIONS", "FULFILMENT", "ANALYTICS", "AUDIT"],
+  COORDINATOR: ["OVERVIEW", "REQUESTS", "SUPPLIES", "SEND", "MAP", "REPORTS"],
   REQUESTER: ["REQUESTS", "FULFILMENT", "MAP"],
-  DONOR: ["SUPPLIES", "FULFILMENT", "ANALYTICS", "MAP"],
-  ADMIN: ["ADMIN", "AUDIT", "ANALYTICS", "OVERVIEW"],
+  DONOR: ["SUPPLIES", "FULFILMENT", "MAP", "REPORTS"],
+  ADMIN: ["REPORTS", "OVERVIEW", "MAP"],
 };
 
 export default function Home() {
@@ -137,6 +135,21 @@ export default function Home() {
       setActiveTab(ROLE_DEFAULT_TABS[currentRole] || allowed[0]);
     }
   }, [currentRole, activeTab]);
+
+  // Keep suggested matches automatically updated when requests or supplies change
+  useEffect(() => {
+    let active = true;
+    fetchAllocationRecommendations(requests, supplies)
+      .then((res) => {
+        if (active) setMatchingResult(res);
+      })
+      .catch((err) => {
+        console.error("Auto-match update failed:", err);
+      });
+    return () => {
+      active = false;
+    };
+  }, [requests, supplies]);
 
   // Check Backend health and retrieve cached auth session on mount
   useEffect(() => {
@@ -557,13 +570,14 @@ export default function Home() {
         onOpenLogin={() => setShowLoginModal(true)}
         criticalRequestsCount={criticalCount}
         availableStockCount={availableStockCount}
+        readyMatchesCount={matchingResult?.recommendations.length || 0}
         isOpenMobile={isMobileSidebarOpen}
         onCloseMobile={() => setIsMobileSidebarOpen(false)}
         onOpenHowItWorks={() => setIsHowItWorksOpen(true)}
       />
 
       {/* 2. Main Content Layout (Offset by sidebar width on large screens) */}
-      <div className="lg:pl-64 flex flex-col min-h-screen flex-1">
+      <div className="lg:pl-60 flex flex-col min-h-screen flex-1">
         {/* Top Header */}
         <TopHeader
           activeTab={activeTab}
@@ -588,6 +602,7 @@ export default function Home() {
               supplies={supplies}
               allocations={allocations}
               currentRole={currentRole}
+              matchingResult={matchingResult}
               onRunEngine={handleRunEngine}
               onNavigateTab={setActiveTab}
               onRoleChange={handleRoleChange}
@@ -599,16 +614,16 @@ export default function Home() {
             <div className="space-y-4">
               <div>
                 <h1 className="text-xl sm:text-2xl font-bold text-[#172033] tracking-tight">
-                  Operations Map
+                  Map
                 </h1>
                 <p className="text-sm text-[#687386] mt-0.5">
-                  See where shelters need help and where nearby supply warehouses are located
+                  See where shelters need help and where nearby warehouses have stock
                 </p>
               </div>
               <DisasterMap
                 requests={requests}
                 supplies={supplies}
-                onOpenAllocations={() => setActiveTab("ALLOCATIONS")}
+                onOpenAllocations={() => setActiveTab(currentRole === "COORDINATOR" ? "SEND" : "FULFILMENT")}
                 compactHeight={false}
               />
             </div>
@@ -618,12 +633,12 @@ export default function Home() {
             <div className="space-y-4">
               <div>
                 <h1 className="text-xl sm:text-2xl font-bold text-[#172033] tracking-tight">
-                  {currentRole === "REQUESTER" ? "My Shelter Requests" : "Aid Requests"}
+                  {currentRole === "REQUESTER" ? "My Requests" : "Requests"}
                 </h1>
                 <p className="text-sm text-[#687386] mt-0.5">
                   {currentRole === "REQUESTER"
-                    ? "Submit what your shelter needs and check whether supplies have been matched"
-                    : "All supply requests submitted by relief shelters"}
+                    ? "Ask for supplies your shelter needs and check matching progress"
+                    : "Supplies requested by relief shelters"}
                 </p>
               </div>
               <AidRequestsTab
@@ -639,12 +654,12 @@ export default function Home() {
             <div className="space-y-4">
               <div>
                 <h1 className="text-xl sm:text-2xl font-bold text-[#172033] tracking-tight">
-                  {currentRole === "DONOR" ? "My Supplies" : "Supply Stock"}
+                  {currentRole === "DONOR" ? "My Supplies" : "Supplies"}
                 </h1>
                 <p className="text-sm text-[#687386] mt-0.5">
                   {currentRole === "DONOR"
-                    ? "Manage the relief items you have pledged and see how much has been reserved"
-                    : "Available inventory across donor warehouses and relief depots"}
+                    ? "Add donated items and track what has been reserved"
+                    : "Available items across donor warehouses"}
                 </p>
               </div>
               <SupplyInventoryTab
@@ -656,39 +671,30 @@ export default function Home() {
             </div>
           )}
 
-          {activeTab === "ALLOCATIONS" && (
+          {activeTab === "SEND" && (
             <div className="space-y-4">
               <div>
                 <h1 className="text-xl sm:text-2xl font-bold text-[#172033] tracking-tight">
-                  Match Supplies to Requests
+                  Match &amp; Deliver
                 </h1>
                 <p className="text-sm text-[#687386] mt-0.5">
-                  Automatically pair urgent shelter requests with the closest warehouse that has stock
+                  Approve suggested warehouse matches and track deliveries in one place
                 </p>
               </div>
-              {currentRole !== "COORDINATOR" ? (
-                <div className="resq-surface rounded-2xl p-8 text-center bg-[#FFFFFF]">
-                  <h4 className="font-bold text-sm text-[#172033]">Coordinator Access Required</h4>
-                  <p className="text-xs text-[#687386] mt-1 mb-4">
-                    Only Coordinators can match supplies and approve stock reservations. You can switch to Coordinator from the top bar.
-                  </p>
-                  <button
-                    onClick={() => setActiveTab(currentRole === "REQUESTER" ? "REQUESTS" : "SUPPLIES")}
-                    className="px-4 py-2 rounded-xl bg-[#172033] text-white text-xs font-semibold cursor-pointer"
-                  >
-                    Back to {currentRole === "REQUESTER" ? "My Requests" : "My Supplies"}
-                  </button>
-                </div>
-              ) : (
-                <AllocationEngineTab
-                  requests={requests}
-                  supplies={supplies}
-                  onRunEngine={handleRunEngine}
-                  onApproveAllocation={handleApproveAllocation}
-                  matchingResult={matchingResult}
-                  isLoading={isMatchingLoading}
-                />
-              )}
+              <MatchAndDeliverTab
+                requests={requests}
+                supplies={supplies}
+                allocations={allocations}
+                matchingResult={matchingResult}
+                isLoading={isMatchingLoading}
+                onRunEngine={handleRunEngine}
+                onApproveAllocation={handleApproveAllocation}
+                onDispatch={handleDispatch}
+                onConfirmDelivery={handleConfirmDelivery}
+                onCancelAllocation={handleCancelAllocation}
+                currentRole={currentRole}
+                authUser={authUser}
+              />
             </div>
           )}
 
@@ -696,18 +702,12 @@ export default function Home() {
             <div className="space-y-4">
               <div>
                 <h1 className="text-xl sm:text-2xl font-bold text-[#172033] tracking-tight">
-                  {currentRole === "REQUESTER"
-                    ? "Incoming Deliveries"
-                    : currentRole === "DONOR"
-                    ? "Outbound Deliveries"
-                    : "Deliveries"}
+                  {currentRole === "REQUESTER" ? "My Deliveries" : "Deliveries"}
                 </h1>
                 <p className="text-sm text-[#687386] mt-0.5">
                   {currentRole === "REQUESTER"
-                    ? "Track shipments heading to your shelter and confirm once they arrive"
-                    : currentRole === "DONOR"
-                    ? "See where your donated supplies are being delivered"
-                    : "Track every shipment from warehouse reservation to shelter confirmation"}
+                    ? "Track shipments heading to your shelter and confirm when they arrive"
+                    : "See where your donated supplies are being delivered"}
                 </p>
               </div>
               <FulfilmentTrackingTab
@@ -723,49 +723,23 @@ export default function Home() {
             </div>
           )}
 
-          {activeTab === "ANALYTICS" && (
+          {activeTab === "REPORTS" && (
             <div className="space-y-4">
               <div>
                 <h1 className="text-xl sm:text-2xl font-bold text-[#172033] tracking-tight">
-                  Analytics
+                  {currentRole === "ADMIN" ? "Partners & Logs" : "Reports & Admin"}
                 </h1>
                 <p className="text-sm text-[#687386] mt-0.5">
-                  See how much shelter demand is covered by available supplies and spot shortages
+                  Supply charts, activity history, and organization settings
                 </p>
               </div>
-              <AnalyticsTab
+              <ReportsAndAdminTab
                 requests={requests}
                 supplies={supplies}
                 allocations={allocations}
+                auditLogs={auditLogs}
+                currentRole={currentRole}
               />
-            </div>
-          )}
-
-          {activeTab === "ADMIN" && (
-            <div className="space-y-4">
-              <div>
-                <h1 className="text-xl sm:text-2xl font-bold text-[#172033] tracking-tight">
-                  Partners &amp; Setup
-                </h1>
-                <p className="text-sm text-[#687386] mt-0.5">
-                  Verify relief organizations, check role permissions, and sync demo data
-                </p>
-              </div>
-              <AdminTab currentRole={currentRole} />
-            </div>
-          )}
-
-          {activeTab === "AUDIT" && (
-            <div className="space-y-4">
-              <div>
-                <h1 className="text-xl sm:text-2xl font-bold text-[#172033] tracking-tight">
-                  Activity Log
-                </h1>
-                <p className="text-sm text-[#687386] mt-0.5">
-                  Permanent record of every approval, dispatch, and delivery confirmation
-                </p>
-              </div>
-              <AuditLogTab logs={auditLogs} />
             </div>
           )}
         </main>

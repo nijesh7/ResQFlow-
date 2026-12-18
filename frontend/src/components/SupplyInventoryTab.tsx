@@ -43,6 +43,13 @@ export const SupplyInventoryTab: React.FC<SupplyInventoryTabProps> = ({
     isDonor ? "MY_DEPOT" : "ALL"
   );
 
+  const CATEGORY_UNITS: Record<string, string> = {
+    WATER: "liters",
+    FOOD: "boxes",
+    MEDICINE: "kits",
+    SHELTER: "kits",
+  };
+
   // Form State
   const [donorName, setDonorName] = useState<string>(
     authUser?.organisationName || "Apex Pharma Humanitarian Donation"
@@ -505,7 +512,11 @@ export const SupplyInventoryTab: React.FC<SupplyInventoryTabProps> = ({
                   <label className="block text-[#172033] font-semibold mb-1">Resource Category</label>
                   <select
                     value={category}
-                    onChange={(e) => setCategory(e.target.value)}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setCategory(next);
+                      setUnit(CATEGORY_UNITS[next] || "units");
+                    }}
                     className="w-full bg-[#F7F8FA] border border-[#E7EAF0] rounded-xl p-2.5 text-[#172033] focus:outline-none cursor-pointer"
                   >
                     <option value="WATER">Drinking Water</option>
