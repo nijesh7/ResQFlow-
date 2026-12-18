@@ -56,49 +56,32 @@ export const AdminTab: React.FC<AdminTabProps> = ({ currentRole }) => {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* 1. Header */}
-      <div className="resq-surface rounded-2xl p-5 bg-[#FFFFFF] flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#172033] text-white flex items-center justify-center shrink-0 shadow-xs">
-              <ShieldCheck className="w-4 h-4 text-[#12B8A6]" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-[#172033] tracking-tight">
-                Administration &amp; System Governance
-              </h2>
-              <p className="text-xs text-[#687386]">
-                Manage humanitarian NGO credentials, role permissions, and Cloud Firestore synchronization
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Section Navigation Tabs */}
-        <div className="flex items-center bg-[#F7F8FA] border border-[#E7EAF0] rounded-xl p-1">
+      {/* 1. Section Switcher */}
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div className="flex items-center bg-[#FFFFFF] border border-[#E7EAF0] rounded-xl p-1 shadow-2xs">
           <button
             onClick={() => setActiveAdminSection("ORGS")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-              activeAdminSection === "ORGS" ? "bg-[#FFFFFF] text-[#172033] shadow-xs" : "text-[#687386] hover:text-[#172033]"
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              activeAdminSection === "ORGS" ? "bg-[#172033] text-white shadow-xs" : "text-[#687386] hover:text-[#172033]"
             }`}
           >
             Organizations
           </button>
           <button
             onClick={() => setActiveAdminSection("PERMISSIONS")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-              activeAdminSection === "PERMISSIONS" ? "bg-[#FFFFFF] text-[#172033] shadow-xs" : "text-[#687386] hover:text-[#172033]"
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              activeAdminSection === "PERMISSIONS" ? "bg-[#172033] text-white shadow-xs" : "text-[#687386] hover:text-[#172033]"
             }`}
           >
             Role Permissions
           </button>
           <button
             onClick={() => setActiveAdminSection("DATABASE")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-              activeAdminSection === "DATABASE" ? "bg-[#FFFFFF] text-[#172033] shadow-xs" : "text-[#687386] hover:text-[#172033]"
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              activeAdminSection === "DATABASE" ? "bg-[#172033] text-white shadow-xs" : "text-[#687386] hover:text-[#172033]"
             }`}
           >
-            Cloud Firestore
+            Cloud Database
           </button>
         </div>
       </div>

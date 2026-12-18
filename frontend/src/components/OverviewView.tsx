@@ -14,10 +14,7 @@ import {
   Package,
   Truck,
   CheckCircle2,
-  Clock,
   ArrowRight,
-  TrendingUp,
-  Flame,
   Droplets,
   UtensilsCrossed,
   Pill,
@@ -25,13 +22,8 @@ import {
   Layers,
   ChevronRight,
   Sparkles,
-  ShieldCheck,
-  Cpu,
   MapPin,
-  ExternalLink,
-  HelpCircle,
-  Info,
-  Shield
+  X
 } from "lucide-react";
 
 interface OverviewViewProps {
@@ -41,6 +33,7 @@ interface OverviewViewProps {
   currentRole: UserRole;
   onRunEngine: () => Promise<MatchingResult>;
   onNavigateTab: (tabId: string) => void;
+  onRoleChange?: (role: UserRole) => void;
   onOpenCreateRequest?: () => void;
   onOpenHowItWorks?: () => void;
 }
@@ -52,19 +45,17 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   currentRole,
   onRunEngine,
   onNavigateTab,
-  onOpenCreateRequest,
   onOpenHowItWorks,
 }) => {
   const [isRunningAI, setIsRunningAI] = useState(false);
+  const [showFlowStrip, setShowFlowStrip] = useState(true);
 
-  // Dynamic calculations
   const criticalRequests = requests.filter((r) => r.urgency === "CRITICAL");
   const availableStock = supplies.reduce((acc, s) => acc + s.available_quantity, 0);
   const reservedStock = supplies.reduce((acc, s) => acc + s.reserved_quantity, 0);
   const verifiedDeliveries = allocations.filter((a) => a.allocation_status === "Received");
   const activeAllocationsCount = allocations.filter((a) => a.allocation_status !== "Cancelled").length;
 
-  // Category breakdown for bottom visualization
   const categories = ["WATER", "FOOD", "MEDICINE", "SHELTER"];
   const categoryStats = categories.map((cat) => {
     const demand = requests
@@ -104,262 +95,191 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* 1. Header & Live Incident Banner */}
-      <div className="space-y-3.5">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
+      {/* 1. Clean Header + Active Incident */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2.5 flex-wrap">
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[#172033] tracking-tight">
-              Relief Operations
+              Relief Dashboard
             </h1>
-            <p className="text-sm text-[#687386] font-medium mt-0.5">
-              Every resource. Every request. One coordinated response.
-            </p>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FEF2F2] text-[#F04452] border border-[#FEE2E2]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#F04452] animate-pulse" />
+              Cyclone Michaung &bull; Critical
+            </span>
           </div>
+          <p className="text-sm text-[#687386] mt-1 flex items-center gap-1.5">
+            <MapPin className="w-3.5 h-3.5 text-[#8C9BAE] shrink-0" />
+            <span>Chennai Coastal &amp; Thiruvallur District &mdash; Live needs, stock, and deliveries</span>
+          </p>
+        </div>
 
-          <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 shrink-0">
+          {currentRole === "COORDINATOR" && (
             <button
               onClick={handleQuickMatch}
               disabled={isRunningAI}
-              className="px-4 py-2 rounded-xl bg-[#172033] hover:bg-[#232F48] text-white text-xs font-semibold flex items-center gap-2 shadow-xs transition-all cursor-pointer disabled:opacity-70"
+              className="px-4 py-2.5 rounded-xl bg-[#172033] hover:bg-[#232F48] text-white text-xs font-semibold flex items-center gap-2 shadow-xs transition-all cursor-pointer disabled:opacity-70"
             >
-              <Cpu className="w-4 h-4 text-[#12B8A6]" />
-              <span>{isRunningAI ? "Computing..." : "Run AI Allocation"}</span>
+              <Sparkles className="w-4 h-4 text-[#12B8A6]" />
+              <span>{isRunningAI ? "Finding Matches..." : "Match Supplies Now"}</span>
             </button>
+          )}
 
-            <button
-              onClick={() => onNavigateTab("REQUESTS")}
-              className="px-3.5 py-2 rounded-xl bg-[#FFFFFF] hover:bg-[#F7F8FA] border border-[#E7EAF0] text-[#172033] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
-            >
-              <span>View All Requests</span>
-              <ArrowRight className="w-3.5 h-3.5 text-[#687386]" />
-            </button>
-          </div>
-        </div>
-
-        {/* Compact Live Incident Banner */}
-        <div className="resq-surface rounded-xl p-3 sm:px-4 sm:py-2.5 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 bg-[#FFFFFF]">
-          <div className="flex items-center gap-3">
-            <div className="w-2.5 h-2.5 rounded-full bg-[#F04452] animate-pulse shrink-0" />
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-              <span className="font-bold text-[#172033]">
-                Cyclone Michaung Response &amp; Coastal Relief
-              </span>
-              <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-[#FEF2F2] text-[#F04452] border border-[#FEE2E2]">
-                Level 3 &bull; Critical
-              </span>
-              <span className="text-[#687386] flex items-center gap-1">
-                <MapPin className="w-3 h-3 text-[#8C9BAE]" />
-                Chennai Coastal &amp; Thiruvallur District
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 text-[11px] text-[#8C9BAE] w-full md:w-auto justify-between md:justify-end border-t md:border-t-0 pt-2 md:pt-0 border-[#E7EAF0]">
-            <span className="flex items-center gap-1">
-              <Clock className="w-3 h-3" />
-              Updated 4 mins ago
-            </span>
-            <button
-              onClick={() => onNavigateTab("MAP")}
-              className="text-[#12B8A6] font-semibold hover:underline flex items-center gap-0.5 cursor-pointer"
-            >
-              <span>View Map</span>
-              <ChevronRight className="w-3 h-3" />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* 2. Interactive "How ResQFlow Works in 3 Easy Steps" Flow Banner */}
-      <div className="bg-[#FFFFFF] border border-[#E7EAF0] rounded-2xl p-4 sm:p-5 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3.5">
-          <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-[#172033] flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[#12B8A6]" />
-              Simplified 3-Step Crisis Operations Flow
-            </h2>
-            <p className="text-[11px] text-[#687386] mt-0.5">
-              Click any step below to jump directly to that operation in 1 click
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            {onOpenHowItWorks && (
-              <button
-                onClick={onOpenHowItWorks}
-                className="text-[11px] font-bold text-[#0F766E] hover:text-[#0D9488] bg-[#F0FDFA] hover:bg-[#CCFBF1] px-2.5 py-1 rounded-xl border border-[#CCFBF1] transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
-              >
-                <HelpCircle className="w-3.5 h-3.5" />
-                <span>Need Help? Plain English Guide</span>
-              </button>
-            )}
-            <span className="text-[10px] font-semibold text-[#0F766E] bg-[#F0FDFA] px-2 py-0.5 rounded-full border border-[#CCFBF1] self-start sm:self-auto hidden sm:inline">
-              Interactive Workflow
-            </span>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {/* Step 1 */}
           <button
             onClick={() => onNavigateTab("REQUESTS")}
-            className="p-3.5 rounded-xl border border-[#FEF3C7] bg-[#FFFBEB]/70 hover:bg-[#FEF3C7]/60 text-left transition-all cursor-pointer group flex items-start gap-3"
+            className="px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] hover:bg-[#F7F8FA] border border-[#E7EAF0] text-[#172033] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
           >
-            <div className="w-8 h-8 rounded-lg bg-[#F59E0B] text-white font-extrabold text-xs flex items-center justify-center shrink-0 shadow-2xs">
-              1
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-bold text-[#92400E]">Shelters Post Needs</span>
-                <ChevronRight className="w-3.5 h-3.5 text-[#B45309] group-hover:translate-x-0.5 transition-transform" />
-              </div>
-              <p className="text-[11px] text-[#78350F] mt-0.5 leading-tight">
-                Evacuee camps log water, food, medicine, and tarpaulin demands.
-              </p>
-            </div>
-          </button>
-
-          {/* Step 2 */}
-          <button
-            onClick={() => onNavigateTab("ALLOCATIONS")}
-            className="p-3.5 rounded-xl border border-[#CCFBF1] bg-[#F0FDFA]/70 hover:bg-[#CCFBF1]/60 text-left transition-all cursor-pointer group flex items-start gap-3"
-          >
-            <div className="w-8 h-8 rounded-lg bg-[#12B8A6] text-white font-extrabold text-xs flex items-center justify-center shrink-0 shadow-2xs">
-              2
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-bold text-[#0F766E]">AI Matches Depots</span>
-                <ChevronRight className="w-3.5 h-3.5 text-[#0F766E] group-hover:translate-x-0.5 transition-transform" />
-              </div>
-              <p className="text-[11px] text-[#115E59] mt-0.5 leading-tight">
-                Deterministic engine matches local inventory by distance &amp; urgency.
-              </p>
-            </div>
-          </button>
-
-          {/* Step 3 */}
-          <button
-            onClick={() => onNavigateTab("FULFILMENT")}
-            className="p-3.5 rounded-xl border border-[#EDE9FE] bg-[#F5F3FF]/70 hover:bg-[#EDE9FE]/60 text-left transition-all cursor-pointer group flex items-start gap-3"
-          >
-            <div className="w-8 h-8 rounded-lg bg-[#7C3AED] text-white font-extrabold text-xs flex items-center justify-center shrink-0 shadow-2xs">
-              3
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-bold text-[#6D28D9]">Dispatch &amp; Verify</span>
-                <ChevronRight className="w-3.5 h-3.5 text-[#6D28D9] group-hover:translate-x-0.5 transition-transform" />
-              </div>
-              <p className="text-[11px] text-[#5B21B6] mt-0.5 leading-tight">
-                Drivers transit goods and shelter managers sign off on physical receipt.
-              </p>
-            </div>
+            <span>View Requests</span>
+            <ArrowRight className="w-3.5 h-3.5 text-[#687386]" />
           </button>
         </div>
       </div>
 
-      {/* 3. Four Premium Metric Cards (Linear / Stripe style, restrained accents, subtle variations) */}
+      {/* 2. Compact 4-Step Workflow Strip (Dismissible) */}
+      {showFlowStrip && (
+        <div className="bg-[#FFFFFF] border border-[#E7EAF0] rounded-2xl px-4 py-3 shadow-xs">
+          <div className="flex items-center justify-between gap-3 mb-2.5">
+            <span className="text-xs font-bold text-[#172033]">
+              How relief works here (click any step):
+            </span>
+            <div className="flex items-center gap-3">
+              {onOpenHowItWorks && (
+                <button
+                  onClick={onOpenHowItWorks}
+                  className="text-xs font-semibold text-[#0F766E] hover:underline cursor-pointer"
+                >
+                  Read full guide
+                </button>
+              )}
+              <button
+                onClick={() => setShowFlowStrip(false)}
+                className="text-[#8C9BAE] hover:text-[#172033] p-0.5 rounded cursor-pointer"
+                aria-label="Hide workflow steps"
+                title="Hide this bar"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+            {[
+              { step: "1", title: "Shelters Request", sub: "Log what is needed", tab: "REQUESTS", accent: "bg-[#FFFBEB] text-[#B45309] border-[#FEF3C7]" },
+              { step: "2", title: "Donors Add Stock", sub: "Register warehouse items", tab: "SUPPLIES", accent: "bg-[#F0FDFA] text-[#0F766E] border-[#CCFBF1]" },
+              { step: "3", title: "Match Supplies", sub: "Pair nearest stock to need", tab: "ALLOCATIONS", accent: "bg-[#FEF2F2] text-[#F04452] border-[#FEE2E2]" },
+              { step: "4", title: "Deliver & Confirm", sub: "Track & sign on arrival", tab: "FULFILMENT", accent: "bg-[#F5F3FF] text-[#7C3AED] border-[#EDE9FE]" },
+            ].map((item) => (
+              <button
+                key={item.step}
+                onClick={() => onNavigateTab(item.tab)}
+                className="flex items-center gap-2.5 p-2.5 rounded-xl bg-[#FAFBFD] hover:bg-[#F1F4F8] border border-[#E7EAF0] text-left transition-colors cursor-pointer group"
+              >
+                <span className={`w-6 h-6 rounded-lg border text-xs font-bold flex items-center justify-center shrink-0 ${item.accent}`}>
+                  {item.step}
+                </span>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-[#172033] truncate group-hover:text-[#0F766E] transition-colors">
+                    {item.title}
+                  </div>
+                  <div className="text-[11px] text-[#687386] truncate">
+                    {item.sub}
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 3. Four Clear Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Card 1: Critical Requests (Coral Accent) */}
-        <div className="resq-surface-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between group">
+        <button
+          onClick={() => onNavigateTab("REQUESTS")}
+          className="resq-surface-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between text-left cursor-pointer"
+        >
           <div className="flex items-start justify-between">
             <div>
-              <span className="text-xs font-semibold text-[#687386] block">Critical Requests</span>
-              <div className="flex items-baseline gap-2 mt-1">
-                <span className="text-3xl font-extrabold text-[#172033] tracking-tight">
-                  {criticalRequests.length}
-                </span>
-                <span className="text-[11px] font-bold text-[#F04452] bg-[#FEF2F2] px-1.5 py-0.5 rounded border border-[#FEE2E2]">
-                  Immediate Action
-                </span>
-              </div>
+              <span className="text-xs font-semibold text-[#687386] block">Urgent Requests</span>
+              <span className="text-3xl font-extrabold text-[#172033] tracking-tight mt-1 block">
+                {criticalRequests.length}
+              </span>
             </div>
             <div className="w-10 h-10 rounded-xl bg-[#FEF2F2] text-[#F04452] flex items-center justify-center shrink-0 border border-[#FEE2E2]/60">
               <AlertCircle className="w-5 h-5" />
             </div>
           </div>
-          <div className="mt-4 pt-3 border-t border-[#E7EAF0] flex items-center justify-between text-[11px] text-[#687386]">
-            <span>Total requests in pool</span>
-            <span className="font-semibold text-[#172033]">{requests.length} needs</span>
+          <div className="mt-4 pt-3 border-t border-[#E7EAF0] flex items-center justify-between text-xs text-[#687386]">
+            <span>{requests.length} total open requests</span>
+            <ChevronRight className="w-3.5 h-3.5 text-[#8C9BAE]" />
           </div>
-        </div>
+        </button>
 
-        {/* Card 2: Available Supplies (Turquoise Accent) */}
-        <div className="resq-surface-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between group">
+        <button
+          onClick={() => onNavigateTab("SUPPLIES")}
+          className="resq-surface-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between text-left cursor-pointer"
+        >
           <div className="flex items-start justify-between">
             <div>
               <span className="text-xs font-semibold text-[#687386] block">Available Supplies</span>
-              <div className="flex items-baseline gap-2 mt-1">
-                <span className="text-3xl font-extrabold text-[#172033] tracking-tight">
-                  {availableStock.toLocaleString()}
-                </span>
-                <span className="text-[11px] font-bold text-[#0F766E] bg-[#F0FDFA] px-1.5 py-0.5 rounded border border-[#CCFBF1]">
-                  Ready
-                </span>
-              </div>
+              <span className="text-3xl font-extrabold text-[#172033] tracking-tight mt-1 block">
+                {availableStock.toLocaleString()}
+              </span>
             </div>
             <div className="w-10 h-10 rounded-xl bg-[#F0FDFA] text-[#12B8A6] flex items-center justify-center shrink-0 border border-[#CCFBF1]/60">
               <Package className="w-5 h-5" />
             </div>
           </div>
-          <div className="mt-4 pt-3 border-t border-[#E7EAF0] flex items-center justify-between text-[11px] text-[#687386]">
-            <span>Across depots</span>
-            <span className="font-semibold text-[#172033]">{supplies.length} stockpoints</span>
+          <div className="mt-4 pt-3 border-t border-[#E7EAF0] flex items-center justify-between text-xs text-[#687386]">
+            <span>Ready across {supplies.length} warehouses</span>
+            <ChevronRight className="w-3.5 h-3.5 text-[#8C9BAE]" />
           </div>
-        </div>
+        </button>
 
-        {/* Card 3: Active Allocations (Amber Accent) */}
-        <div className="resq-surface-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between group">
+        <button
+          onClick={() => onNavigateTab("FULFILMENT")}
+          className="resq-surface-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between text-left cursor-pointer"
+        >
           <div className="flex items-start justify-between">
             <div>
-              <span className="text-xs font-semibold text-[#687386] block">Active Allocations</span>
-              <div className="flex items-baseline gap-2 mt-1">
-                <span className="text-3xl font-extrabold text-[#172033] tracking-tight">
-                  {reservedStock.toLocaleString()}
-                </span>
-                <span className="text-[11px] font-bold text-[#B45309] bg-[#FFFBEB] px-1.5 py-0.5 rounded border border-[#FEF3C7]">
-                  Units Locked
-                </span>
-              </div>
+              <span className="text-xs font-semibold text-[#687386] block">Reserved for Delivery</span>
+              <span className="text-3xl font-extrabold text-[#172033] tracking-tight mt-1 block">
+                {reservedStock.toLocaleString()}
+              </span>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-[#FFFBEB] text-[#F4AE42] flex items-center justify-center shrink-0 border border-[#FEF3C7]/60">
+            <div className="w-10 h-10 rounded-xl bg-[#FFFBEB] text-[#D97706] flex items-center justify-center shrink-0 border border-[#FEF3C7]/60">
               <Truck className="w-5 h-5" />
             </div>
           </div>
-          <div className="mt-4 pt-3 border-t border-[#E7EAF0] flex items-center justify-between text-[11px] text-[#687386]">
-            <span>Active consignments</span>
-            <span className="font-semibold text-[#172033]">{activeAllocationsCount} batches</span>
+          <div className="mt-4 pt-3 border-t border-[#E7EAF0] flex items-center justify-between text-xs text-[#687386]">
+            <span>{activeAllocationsCount} active {activeAllocationsCount === 1 ? "delivery" : "deliveries"}</span>
+            <ChevronRight className="w-3.5 h-3.5 text-[#8C9BAE]" />
           </div>
-        </div>
+        </button>
 
-        {/* Card 4: Verified Deliveries (Emerald Accent) */}
-        <div className="resq-surface-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between group">
+        <button
+          onClick={() => onNavigateTab("FULFILMENT")}
+          className="resq-surface-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between text-left cursor-pointer"
+        >
           <div className="flex items-start justify-between">
             <div>
-              <span className="text-xs font-semibold text-[#687386] block">Verified Deliveries</span>
-              <div className="flex items-baseline gap-2 mt-1">
-                <span className="text-3xl font-extrabold text-[#172033] tracking-tight">
-                  {verifiedDeliveries.length}
-                </span>
-                <span className="text-[11px] font-bold text-[#15803D] bg-[#F0FDF4] px-1.5 py-0.5 rounded border border-[#DCFCE7]">
-                  Confirmed
-                </span>
-              </div>
+              <span className="text-xs font-semibold text-[#687386] block">Completed Deliveries</span>
+              <span className="text-3xl font-extrabold text-[#172033] tracking-tight mt-1 block">
+                {verifiedDeliveries.length}
+              </span>
             </div>
             <div className="w-10 h-10 rounded-xl bg-[#F0FDF4] text-[#16A34A] flex items-center justify-center shrink-0 border border-[#DCFCE7]/60">
               <CheckCircle2 className="w-5 h-5" />
             </div>
           </div>
-          <div className="mt-4 pt-3 border-t border-[#E7EAF0] flex items-center justify-between text-[11px] text-[#687386]">
-            <span>Recipient verification</span>
-            <span className="font-semibold text-[#16A34A]">100% Chain</span>
+          <div className="mt-4 pt-3 border-t border-[#E7EAF0] flex items-center justify-between text-xs text-[#687386]">
+            <span>Confirmed by shelters</span>
+            <ChevronRight className="w-3.5 h-3.5 text-[#8C9BAE]" />
           </div>
-        </div>
+        </button>
       </div>
 
-      {/* 3. Balanced Two-Column Section: Left Map, Right Active Emergency Requests */}
+      {/* 4. Map + Requests Needing Attention */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Interactive Map (7 cols) */}
         <div className="lg:col-span-7">
           <DisasterMap
             requests={requests}
@@ -369,18 +289,17 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           />
         </div>
 
-        {/* Right Column: Active Emergency Requests List (5 cols) */}
         <div className="lg:col-span-5 resq-surface rounded-2xl p-4 sm:p-5 flex flex-col h-full bg-[#FFFFFF]">
           <div className="flex items-center justify-between pb-3 border-b border-[#E7EAF0]">
             <div>
-              <h3 className="font-bold text-sm text-[#172033]">Urgent Shelter Demands</h3>
-              <p className="text-[11px] text-[#687386]">Awaiting coordinator matching</p>
+              <h3 className="font-bold text-sm text-[#172033]">Requests Needing Attention</h3>
+              <p className="text-xs text-[#687386]">Ordered by urgency</p>
             </div>
             <button
               onClick={() => onNavigateTab("REQUESTS")}
               className="text-xs font-semibold text-[#F04452] hover:underline flex items-center gap-1 cursor-pointer"
             >
-              <span>View Table</span>
+              <span>See all</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -410,7 +329,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                           {req.requester_name}
                         </span>
                         <span
-                          className={`text-[9px] font-bold px-1.5 py-0.2 rounded uppercase ${
+                          className={`text-[10px] font-bold px-1.5 py-0.5 rounded uppercase ${
                             isCritical
                               ? "bg-[#FEF2F2] text-[#F04452] border border-[#FEE2E2]"
                               : req.urgency === "HIGH"
@@ -421,25 +340,23 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                           {req.urgency}
                         </span>
                       </div>
+                      <p className="text-xs text-[#172033] font-medium mt-0.5">
+                        Needs {req.quantity_required} {req.unit} of {req.item_category.toLowerCase()}
+                      </p>
                       <p className="text-[11px] text-[#687386] truncate mt-0.5">
                         {req.description}
                       </p>
-                      <div className="flex items-center gap-2 mt-1 text-[10px] text-[#8C9BAE]">
-                        <span>ID: {req.request_id}</span>
-                        <span>&bull;</span>
-                        <span className="text-[#172033] font-semibold">
-                          {req.quantity_required} {req.unit}
-                        </span>
-                      </div>
                     </div>
                   </div>
 
-                  <button
-                    onClick={() => onNavigateTab("ALLOCATIONS")}
-                    className="shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#F7F8FA] hover:bg-[#F0F2F6] text-[#172033] border border-[#E7EAF0] transition-colors cursor-pointer"
-                  >
-                    Allocate
-                  </button>
+                  {currentRole === "COORDINATOR" && (
+                    <button
+                      onClick={() => onNavigateTab("ALLOCATIONS")}
+                      className="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#F7F8FA] hover:bg-[#EEF2F6] text-[#172033] border border-[#E7EAF0] transition-colors cursor-pointer"
+                    >
+                      Match
+                    </button>
+                  )}
                 </div>
               );
             })}
@@ -450,39 +367,44 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               onClick={() => onNavigateTab("REQUESTS")}
               className="w-full py-2 rounded-xl bg-[#F7F8FA] hover:bg-[#F0F2F6] text-[#172033] text-xs font-semibold text-center border border-[#E7EAF0] transition-colors cursor-pointer"
             >
-              Explore All {requests.length} Aid Demands
+              View All {requests.length} Requests
             </button>
           </div>
         </div>
       </div>
 
-      {/* 4. Bottom Section: Allocation Activity & Resource Availability Visualization */}
+      {/* 5. Recent Deliveries (with Real Names) & Supply vs Demand */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Recent Allocation Activity Feed (7 cols) */}
         <div className="lg:col-span-7 resq-surface rounded-2xl p-4 sm:p-5 bg-[#FFFFFF]">
           <div className="flex items-center justify-between pb-3 border-b border-[#E7EAF0]">
             <div>
-              <h3 className="font-bold text-sm text-[#172033]">Recent Allocation Activity</h3>
-              <p className="text-[11px] text-[#687386]">Transparent consignment dispatch stream</p>
+              <h3 className="font-bold text-sm text-[#172033]">Recent Deliveries</h3>
+              <p className="text-xs text-[#687386]">From warehouse to shelter</p>
             </div>
             <button
               onClick={() => onNavigateTab("FULFILMENT")}
-              className="text-xs font-semibold text-[#12B8A6] hover:underline flex items-center gap-1 cursor-pointer"
+              className="text-xs font-semibold text-[#0F766E] hover:underline flex items-center gap-1 cursor-pointer"
             >
-              <span>View Deliveries</span>
+              <span>All deliveries</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
           <div className="divide-y divide-[#E7EAF0] mt-1">
             {allocations.slice(0, 4).map((alloc) => {
+              const req = requests.find((r) => r.request_id === alloc.request_id);
+              const sup = supplies.find((s) => s.supply_id === alloc.supply_id);
+              const shelterName = req?.requester_name || alloc.request_id;
+              const depotName = sup?.donor_name || alloc.supply_id;
+              const itemCategory = req?.item_category || sup?.item_category || "Supplies";
+
               const statusConfig: Record<string, { label: string; bg: string; text: string }> = {
                 Received: { label: "Delivered", bg: "bg-[#F0FDF4]", text: "text-[#15803D]" },
-                Dispatched: { label: "In Transit", bg: "bg-[#FFFBEB]", text: "text-[#B45309]" },
-                Reserved: { label: "Stock Reserved", bg: "bg-[#F0FDFA]", text: "text-[#0F766E]" },
+                Dispatched: { label: "On the Way", bg: "bg-[#FFFBEB]", text: "text-[#B45309]" },
+                Reserved: { label: "Reserved", bg: "bg-[#F0FDFA]", text: "text-[#0F766E]" },
                 Approved: { label: "Approved", bg: "bg-[#F7F8FA]", text: "text-[#172033]" },
-                Cancelled: { label: "Released", bg: "bg-[#FEF2F2]", text: "text-[#F04452]" },
-                Disputed: { label: "Disputed", bg: "bg-[#FEF2F2]", text: "text-[#F04452]" },
+                Cancelled: { label: "Cancelled", bg: "bg-[#FEF2F2]", text: "text-[#F04452]" },
+                Disputed: { label: "Issue Reported", bg: "bg-[#FEF2F2]", text: "text-[#F04452]" },
               };
               const currentStatus = statusConfig[alloc.allocation_status] || {
                 label: alloc.allocation_status,
@@ -491,27 +413,27 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               };
 
               return (
-                <div key={alloc.allocation_id} className="py-2.5 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-7 h-7 rounded-lg bg-[#F7F8FA] border border-[#E7EAF0] flex items-center justify-center text-[#172033] font-bold text-xs shrink-0">
-                      <Truck className="w-3.5 h-3.5 text-[#687386]" />
+                <div key={alloc.allocation_id} className="py-3 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-[#F7F8FA] border border-[#E7EAF0] flex items-center justify-center shrink-0">
+                      <Truck className="w-4 h-4 text-[#687386]" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-[#172033] truncate">
-                        Consignment #{alloc.allocation_id} &bull; {alloc.approved_quantity} {alloc.unit}
+                      <div className="text-xs font-bold text-[#172033] truncate">
+                        {alloc.approved_quantity} {alloc.unit} of {itemCategory.toLowerCase()} &rarr; {shelterName}
                       </div>
-                      <div className="text-[11px] text-[#8C9BAE] truncate">
-                        Matched by {alloc.approved_by}
+                      <div className="text-[11px] text-[#687386] truncate">
+                        From {depotName}
                       </div>
                     </div>
                   </div>
 
                   <div className="text-right shrink-0">
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${currentStatus.bg} ${currentStatus.text}`}>
+                    <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${currentStatus.bg} ${currentStatus.text}`}>
                       {currentStatus.label}
                     </span>
-                    <div className="text-[10px] text-[#8C9BAE] mt-0.5 font-mono" suppressHydrationWarning>
-                      {alloc.created_at ? new Date(alloc.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "Recently"}
+                    <div className="text-[10px] text-[#8C9BAE] mt-1 font-mono" suppressHydrationWarning>
+                      {alloc.created_at ? new Date(alloc.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Recently"}
                     </div>
                   </div>
                 </div>
@@ -520,39 +442,40 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </div>
         </div>
 
-        {/* Compact Resource Availability Visualization (5 cols) */}
         <div className="lg:col-span-5 resq-surface rounded-2xl p-4 sm:p-5 bg-[#FFFFFF]">
           <div className="flex items-center justify-between pb-3 border-b border-[#E7EAF0]">
             <div>
-              <h3 className="font-bold text-sm text-[#172033]">Resource Readiness</h3>
-              <p className="text-[11px] text-[#687386]">Supply capacity vs verified demand</p>
+              <h3 className="font-bold text-sm text-[#172033]">Supply vs. Demand</h3>
+              <p className="text-xs text-[#687386]">Available stock compared to requests</p>
             </div>
             <button
               onClick={() => onNavigateTab("ANALYTICS")}
-              className="text-xs font-semibold text-[#12B8A6] hover:underline flex items-center gap-1 cursor-pointer"
+              className="text-xs font-semibold text-[#0F766E] hover:underline flex items-center gap-1 cursor-pointer"
             >
-              <span>Full Telemetry</span>
+              <span>Details</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="space-y-3.5 mt-3">
+          <div className="space-y-4 mt-3">
             {categoryStats.map((item) => {
               const Icon = getCategoryIcon(item.cat);
               const barColor = item.pct >= 80 ? "bg-[#12B8A6]" : item.pct >= 40 ? "bg-[#F4AE42]" : "bg-[#F04452]";
+              const statusLabel = item.pct >= 80 ? "Healthy" : item.pct >= 40 ? "Low" : "Shortage";
+              const statusColor = item.pct >= 80 ? "text-[#0F766E]" : item.pct >= 40 ? "text-[#B45309]" : "text-[#F04452]";
               return (
                 <div key={item.cat} className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-1.5 font-semibold text-[#172033]">
                       <Icon className="w-3.5 h-3.5 text-[#687386]" />
-                      <span>{item.cat}</span>
+                      <span className="capitalize">{item.cat.toLowerCase()}</span>
                     </div>
-                    <div className="flex items-center gap-2 text-[11px]">
+                    <div className="flex items-center gap-2 text-xs">
                       <span className="text-[#687386]">
-                        {item.supply} avail / {item.demand} req
+                        {item.supply} ready / {item.demand} needed
                       </span>
-                      <span className="font-bold text-[#172033] w-10 text-right">
-                        {item.pct}%
+                      <span className={`font-bold ${statusColor}`}>
+                        {statusLabel}
                       </span>
                     </div>
                   </div>
@@ -565,11 +488,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 </div>
               );
             })}
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-[#E7EAF0] flex items-center justify-between text-[11px] text-[#687386]">
-            <span>Algorithm Match Confidence</span>
-            <span className="font-bold text-[#12B8A6]">98.4% Deterministic</span>
           </div>
         </div>
       </div>

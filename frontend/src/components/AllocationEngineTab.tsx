@@ -81,51 +81,30 @@ export const AllocationEngineTab: React.FC<AllocationEngineTabProps> = ({
 
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* 1. Allocation Engine Workspace Header */}
-      <div className="resq-surface rounded-2xl p-5 sm:p-6 bg-[#FFFFFF] flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
-        <div>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#172033] text-white flex items-center justify-center shrink-0 shadow-xs">
-              <Cpu className="w-5 h-5 text-[#12B8A6]" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base sm:text-lg font-bold text-[#172033] tracking-tight">
-                  Algorithmic Allocation Engine
-                </h2>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F0FDFA] text-[#0F766E] border border-[#CCFBF1]">
-                  Deterministic &bull; Explainable
-                </span>
-              </div>
-              <p className="text-xs text-[#687386] mt-0.5">
-                Matches urgent shelter demands with verified stock while preventing inventory deficits
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-4 mt-3 text-xs text-[#687386]">
-            <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[#12B8A6]" />
-              Active Demands: <strong className="text-[#172033]">{requests.length}</strong>
+      {/* 1. Action Bar */}
+      <div className="resq-surface rounded-2xl p-4 sm:p-5 bg-[#FFFFFF] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-[#687386]">
+            <span>
+              Open Requests: <strong className="text-[#172033]">{requests.length}</strong>
             </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[#172033]" />
-              Depots: <strong className="text-[#172033]">{supplies.length}</strong>
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[#F4AE42]" />
-              Non-Negative Stock Guarantee
+            <span>&bull;</span>
+            <span>
+              Warehouses: <strong className="text-[#172033]">{supplies.length}</strong>
             </span>
           </div>
+          <p className="text-xs text-[#687386]">
+            Click <strong className="text-[#172033]">Find Best Matches</strong> to pair urgent requests with the nearest warehouse that has available stock. Nothing is reserved until you approve it.
+          </p>
         </div>
 
         <button
           onClick={onRunEngine}
           disabled={isLoading}
-          className="w-full md:w-auto px-5 py-2.5 rounded-xl bg-[#F04452] hover:bg-[#E02E3D] text-white font-semibold text-xs sm:text-sm shadow-xs flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
+          className="w-full md:w-auto px-5 py-2.5 rounded-xl bg-[#F04452] hover:bg-[#E02E3D] text-white font-semibold text-xs sm:text-sm shadow-xs flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer shrink-0"
         >
-          <Cpu className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
-          <span>{isLoading ? "Computing Matches..." : "Run Allocation Engine"}</span>
+          <Sparkles className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
+          <span>{isLoading ? "Finding Matches..." : "Find Best Matches"}</span>
         </button>
       </div>
 
@@ -168,24 +147,24 @@ export const AllocationEngineTab: React.FC<AllocationEngineTabProps> = ({
 
       {/* 3. Recommended Allocations List */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between flex-wrap gap-2">
           <h3 className="font-bold text-sm text-[#172033] flex items-center gap-2">
-            <span>Optimized Recommendations</span>
+            <span>Suggested Matches</span>
             <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#F0FDFA] text-[#0F766E] border border-[#CCFBF1]">
-              {recommendations.length} Matches Found
+              {recommendations.length} {recommendations.length === 1 ? "Match" : "Matches"}
             </span>
           </h3>
           <span className="text-xs text-[#687386]">
-            Prioritized by urgency, proximity, and depot stock levels
+            Ranked by urgency, distance, and available stock
           </span>
         </div>
 
         {recommendations.length === 0 ? (
           <div className="resq-surface rounded-2xl p-8 text-center bg-[#FFFFFF]">
-            <Cpu className="w-8 h-8 text-[#8C9BAE] mx-auto mb-2 opacity-50" />
-            <h4 className="font-bold text-sm text-[#172033]">No pending recommendations</h4>
+            <Sparkles className="w-8 h-8 text-[#8C9BAE] mx-auto mb-2 opacity-50" />
+            <h4 className="font-bold text-sm text-[#172033]">No suggested matches yet</h4>
             <p className="text-xs text-[#687386] mt-1 max-w-md mx-auto">
-              Click &quot;Run Allocation Engine&quot; above to evaluate all pending aid demands against current depot inventory.
+              Click &quot;Find Best Matches&quot; above to check all open requests against warehouse stock.
             </p>
           </div>
         ) : (
@@ -201,14 +180,6 @@ export const AllocationEngineTab: React.FC<AllocationEngineTabProps> = ({
                   {/* Left: Matching Info */}
                   <div className="space-y-2 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs font-mono font-bold text-[#172033]">
-                        {rec.request_id}
-                      </span>
-                      <ArrowRight className="w-3.5 h-3.5 text-[#8C9BAE]" />
-                      <span className="text-xs font-mono font-bold text-[#0F766E]">
-                        {rec.supply_id}
-                      </span>
-
                       <span
                         className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
                           isCritical
@@ -219,24 +190,32 @@ export const AllocationEngineTab: React.FC<AllocationEngineTabProps> = ({
                         {rec.request_urgency}
                       </span>
 
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#172033] text-white">
-                        Match Score: {rec.priority_score}/100
+                      <span className="text-xs font-bold text-[#172033]">
+                        {rec.item_category}
+                      </span>
+
+                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#F0FDFA] text-[#0F766E] border border-[#CCFBF1]">
+                        Priority {rec.priority_score}/100
+                      </span>
+
+                      <span className="text-[11px] font-mono text-[#8C9BAE]">
+                        {rec.supply_id} &rarr; {rec.request_id}
                       </span>
                     </div>
 
                     <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6 text-xs text-[#172033]">
                       <div>
-                        <span className="text-[#8C9BAE] block text-[10px]">Recipient Shelter</span>
-                        <span className="font-semibold">{rec.requester_name}</span>
-                      </div>
-
-                      <div>
-                        <span className="text-[#8C9BAE] block text-[10px]">Fulfilling Depot</span>
+                        <span className="text-[#8C9BAE] block text-[11px]">From Warehouse</span>
                         <span className="font-semibold text-[#0F766E]">{rec.donor_name}</span>
                       </div>
 
                       <div>
-                        <span className="text-[#8C9BAE] block text-[10px]">Proposed Quantity</span>
+                        <span className="text-[#8C9BAE] block text-[11px]">To Shelter</span>
+                        <span className="font-semibold">{rec.requester_name}</span>
+                      </div>
+
+                      <div>
+                        <span className="text-[#8C9BAE] block text-[11px]">Send Amount</span>
                         <span className="font-bold text-[#172033]">
                           {rec.proposed_quantity} / {rec.requested_quantity} {rec.unit}
                         </span>
@@ -244,8 +223,8 @@ export const AllocationEngineTab: React.FC<AllocationEngineTabProps> = ({
 
                       {rec.distance_km && (
                         <div>
-                          <span className="text-[#8C9BAE] block text-[10px]">Transit Distance</span>
-                          <span className="font-mono font-medium">{rec.distance_km} km</span>
+                          <span className="text-[#8C9BAE] block text-[11px]">Distance</span>
+                          <span className="font-medium">{rec.distance_km} km</span>
                         </div>
                       )}
                     </div>
@@ -255,9 +234,9 @@ export const AllocationEngineTab: React.FC<AllocationEngineTabProps> = ({
                       {rec.priority_reasons.map((reason, ri) => (
                         <span
                           key={ri}
-                          className="text-[10px] px-2 py-0.5 rounded bg-[#FAFBFD] text-[#687386] border border-[#E7EAF0]"
+                          className="text-[11px] px-2 py-0.5 rounded bg-[#FAFBFD] text-[#687386] border border-[#E7EAF0]"
                         >
-                          &bull; {reason}
+                          {reason}
                         </span>
                       ))}
                     </div>
@@ -265,8 +244,8 @@ export const AllocationEngineTab: React.FC<AllocationEngineTabProps> = ({
 
                   {/* Right: Stock Impact & Action */}
                   <div className="flex items-center lg:flex-col lg:items-end justify-between lg:justify-center gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 border-[#E7EAF0] shrink-0">
-                    <div className="text-left lg:text-right text-[11px] text-[#687386]">
-                      <span>Remaining in depot: </span>
+                    <div className="text-left lg:text-right text-xs text-[#687386]">
+                      <span>Left in warehouse: </span>
                       <strong className="text-[#172033]">
                         {rec.remaining_stock_after} {rec.unit}
                       </strong>
@@ -278,7 +257,7 @@ export const AllocationEngineTab: React.FC<AllocationEngineTabProps> = ({
                         className="px-4 py-2 rounded-xl bg-[#12B8A6] hover:bg-[#0D9488] text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Check className="w-3.5 h-3.5" />
-                        <span>Review &amp; Approve</span>
+                        <span>Approve &amp; Reserve</span>
                       </button>
                     </div>
                   </div>

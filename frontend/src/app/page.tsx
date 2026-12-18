@@ -43,9 +43,7 @@ import { AdminTab } from "@/components/AdminTab";
 import { AuditLogTab } from "@/components/AuditLogTab";
 import { NotificationDrawer } from "@/components/NotificationDrawer";
 import { LoginPage } from "@/components/LoginPage";
-import { QuickHelpBar } from "@/components/QuickHelpBar";
 import { HowItWorksModal } from "@/components/HowItWorksModal";
-import { InteractiveTourBanner } from "@/components/InteractiveTourBanner";
 
 const DEFAULT_ROLE_PERSONAS: Record<UserRole, AuthUser> = {
   COORDINATOR: {
@@ -584,31 +582,6 @@ export default function Home() {
 
         {/* Dynamic Page Views */}
         <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-          {/* Global Quick Action & Role Clarity Bar */}
-          <QuickHelpBar
-            currentRole={currentRole}
-            onRoleChange={handleRoleChange}
-            onNavigateTab={setActiveTab}
-            onOpenHowItWorks={() => setIsHowItWorksOpen(true)}
-            onOpenCreateRequest={() => setActiveTab("REQUESTS")}
-            onOpenCreateSupply={() => setActiveTab("SUPPLIES")}
-          />
-
-          {/* Interactive Guided Tour & Crisis Lifecycle Simulation */}
-          {activeTab === "OVERVIEW" && (
-            <InteractiveTourBanner
-              currentRole={currentRole}
-              onNavigateTab={setActiveTab}
-              onRoleChange={handleRoleChange}
-              onRunAI={handleRunEngine}
-              onFastTrackDemo={async () => {
-                handleRoleChange("COORDINATOR");
-                await handleRunEngine();
-                setActiveTab("ALLOCATIONS");
-              }}
-            />
-          )}
-
           {activeTab === "OVERVIEW" && (
             <OverviewView
               requests={requests}
@@ -617,21 +590,20 @@ export default function Home() {
               currentRole={currentRole}
               onRunEngine={handleRunEngine}
               onNavigateTab={setActiveTab}
+              onRoleChange={handleRoleChange}
               onOpenHowItWorks={() => setIsHowItWorksOpen(true)}
             />
           )}
 
           {activeTab === "MAP" && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h1 className="text-xl sm:text-2xl font-extrabold text-[#172033] tracking-tight">
-                    Geospatial Operations Map
-                  </h1>
-                  <p className="text-xs text-[#687386]">
-                    Full-screen tactical visualization of disaster demands, depot hubs, and allocation routes
-                  </p>
-                </div>
+              <div>
+                <h1 className="text-xl sm:text-2xl font-bold text-[#172033] tracking-tight">
+                  Operations Map
+                </h1>
+                <p className="text-sm text-[#687386] mt-0.5">
+                  See where shelters need help and where nearby supply warehouses are located
+                </p>
               </div>
               <DisasterMap
                 requests={requests}
@@ -645,15 +617,13 @@ export default function Home() {
           {activeTab === "REQUESTS" && (
             <div className="space-y-4">
               <div>
-                <h1 className="text-xl sm:text-2xl font-extrabold text-[#172033] tracking-tight">
-                  {currentRole === "REQUESTER"
-                    ? "Shelter Aid Requests & Emergency Submissions"
-                    : "Shelter Aid Requests"}
+                <h1 className="text-xl sm:text-2xl font-bold text-[#172033] tracking-tight">
+                  {currentRole === "REQUESTER" ? "My Shelter Requests" : "Aid Requests"}
                 </h1>
-                <p className="text-xs text-[#687386]">
+                <p className="text-sm text-[#687386] mt-0.5">
                   {currentRole === "REQUESTER"
-                    ? "Direct emergency demands from your shelter with automated depot matching and status tracking"
-                    : "Verified relief demands submitted by field shelter leads and community response units"}
+                    ? "Submit what your shelter needs and check whether supplies have been matched"
+                    : "All supply requests submitted by relief shelters"}
                 </p>
               </div>
               <AidRequestsTab
@@ -668,15 +638,13 @@ export default function Home() {
           {activeTab === "SUPPLIES" && (
             <div className="space-y-4">
               <div>
-                <h1 className="text-xl sm:text-2xl font-extrabold text-[#172033] tracking-tight">
-                  {currentRole === "DONOR"
-                    ? "Humanitarian Depot Inventory & Pledges"
-                    : "Supply Depot Inventory"}
+                <h1 className="text-xl sm:text-2xl font-bold text-[#172033] tracking-tight">
+                  {currentRole === "DONOR" ? "My Supplies" : "Supply Stock"}
                 </h1>
-                <p className="text-xs text-[#687386]">
+                <p className="text-sm text-[#687386] mt-0.5">
                   {currentRole === "DONOR"
-                    ? "Manage your registered relief goods, shelf-life monitoring, and shelter consignment commitments"
-                    : "Verified stockpiles, humanitarian NGO donations, and reserved emergency consignments"}
+                    ? "Manage the relief items you have pledged and see how much has been reserved"
+                    : "Available inventory across donor warehouses and relief depots"}
                 </p>
               </div>
               <SupplyInventoryTab
@@ -691,24 +659,24 @@ export default function Home() {
           {activeTab === "ALLOCATIONS" && (
             <div className="space-y-4">
               <div>
-                <h1 className="text-xl sm:text-2xl font-extrabold text-[#172033] tracking-tight">
-                  Algorithmic Allocation Workspace
+                <h1 className="text-xl sm:text-2xl font-bold text-[#172033] tracking-tight">
+                  Match Supplies to Requests
                 </h1>
-                <p className="text-xs text-[#687386]">
-                  Deterministic matching engine with explainable priority scores and transactional reservations
+                <p className="text-sm text-[#687386] mt-0.5">
+                  Automatically pair urgent shelter requests with the closest warehouse that has stock
                 </p>
               </div>
               {currentRole !== "COORDINATOR" ? (
                 <div className="resq-surface rounded-2xl p-8 text-center bg-[#FFFFFF]">
-                  <h4 className="font-bold text-sm text-[#172033]">Coordinator Clearance Required</h4>
+                  <h4 className="font-bold text-sm text-[#172033]">Coordinator Access Required</h4>
                   <p className="text-xs text-[#687386] mt-1 mb-4">
-                    The Algorithmic Allocation Engine is restricted to Emergency Tactical Coordinators.
+                    Only Coordinators can match supplies and approve stock reservations. You can switch to Coordinator from the top bar.
                   </p>
                   <button
                     onClick={() => setActiveTab(currentRole === "REQUESTER" ? "REQUESTS" : "SUPPLIES")}
-                    className="px-4 py-2 rounded-xl bg-[#172033] text-white text-xs font-semibold"
+                    className="px-4 py-2 rounded-xl bg-[#172033] text-white text-xs font-semibold cursor-pointer"
                   >
-                    Return to {currentRole === "REQUESTER" ? "My Requests" : "My Supplies"}
+                    Back to {currentRole === "REQUESTER" ? "My Requests" : "My Supplies"}
                   </button>
                 </div>
               ) : (
@@ -727,23 +695,25 @@ export default function Home() {
           {activeTab === "FULFILMENT" && (
             <div className="space-y-4">
               <div>
-                <h1 className="text-xl sm:text-2xl font-extrabold text-[#172033] tracking-tight">
+                <h1 className="text-xl sm:text-2xl font-bold text-[#172033] tracking-tight">
                   {currentRole === "REQUESTER"
-                    ? "Incoming Deliveries & Recipient Sign-Off"
+                    ? "Incoming Deliveries"
                     : currentRole === "DONOR"
-                    ? "Outbound Shipments & Donor Impact"
-                    : "Deliveries & Chain of Custody"}
+                    ? "Outbound Deliveries"
+                    : "Deliveries"}
                 </h1>
-                <p className="text-xs text-[#687386]">
+                <p className="text-sm text-[#687386] mt-0.5">
                   {currentRole === "REQUESTER"
-                    ? "Live verification of incoming relief consignments with official shelter delivery sign-off"
+                    ? "Track shipments heading to your shelter and confirm once they arrive"
                     : currentRole === "DONOR"
-                    ? "Real-time tracking of your donated relief supplies reaching flood evacuee shelters"
-                    : "Real-time consignment transit tracking, driver dispatches, and recipient delivery receipts"}
+                    ? "See where your donated supplies are being delivered"
+                    : "Track every shipment from warehouse reservation to shelter confirmation"}
                 </p>
               </div>
               <FulfilmentTrackingTab
                 allocations={allocations}
+                requests={requests}
+                supplies={supplies}
                 onDispatch={handleDispatch}
                 onConfirmDelivery={handleConfirmDelivery}
                 onCancelAllocation={handleCancelAllocation}
@@ -756,11 +726,11 @@ export default function Home() {
           {activeTab === "ANALYTICS" && (
             <div className="space-y-4">
               <div>
-                <h1 className="text-xl sm:text-2xl font-extrabold text-[#172033] tracking-tight">
-                  Resource Analytics &amp; Coverage
+                <h1 className="text-xl sm:text-2xl font-bold text-[#172033] tracking-tight">
+                  Analytics
                 </h1>
-                <p className="text-xs text-[#687386]">
-                  Fulfillment ratios, unmet demand diagnostics, and category stock balances
+                <p className="text-sm text-[#687386] mt-0.5">
+                  See how much shelter demand is covered by available supplies and spot shortages
                 </p>
               </div>
               <AnalyticsTab
@@ -774,11 +744,11 @@ export default function Home() {
           {activeTab === "ADMIN" && (
             <div className="space-y-4">
               <div>
-                <h1 className="text-xl sm:text-2xl font-extrabold text-[#172033] tracking-tight">
-                  Administration &amp; Governance
+                <h1 className="text-xl sm:text-2xl font-bold text-[#172033] tracking-tight">
+                  Partners &amp; Setup
                 </h1>
-                <p className="text-xs text-[#687386]">
-                  Humanitarian organization accreditation, role permissions, and Cloud Firestore synchronization
+                <p className="text-sm text-[#687386] mt-0.5">
+                  Verify relief organizations, check role permissions, and sync demo data
                 </p>
               </div>
               <AdminTab currentRole={currentRole} />
@@ -788,11 +758,11 @@ export default function Home() {
           {activeTab === "AUDIT" && (
             <div className="space-y-4">
               <div>
-                <h1 className="text-xl sm:text-2xl font-extrabold text-[#172033] tracking-tight">
-                  Immutable Audit Ledger
+                <h1 className="text-xl sm:text-2xl font-bold text-[#172033] tracking-tight">
+                  Activity Log
                 </h1>
-                <p className="text-xs text-[#687386]">
-                  Cryptographic transaction audit trail preserving accountability and chain-of-custody
+                <p className="text-sm text-[#687386] mt-0.5">
+                  Permanent record of every approval, dispatch, and delivery confirmation
                 </p>
               </div>
               <AuditLogTab logs={auditLogs} />

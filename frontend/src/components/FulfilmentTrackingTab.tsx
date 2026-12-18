@@ -4,26 +4,17 @@ import React, { useState } from "react";
 import {
   Truck,
   CheckCircle2,
-  AlertOctagon,
-  XCircle,
   Clock,
   ShieldCheck,
-  ArrowRight,
-  Package,
-  MapPin,
-  Calendar,
-  AlertTriangle,
-  User,
-  Filter,
   Search,
-  X,
-  ChevronRight,
-  FileText
+  X
 } from "lucide-react";
-import { AllocationRecord, UserRole, AuthUser } from "@/types";
+import { AllocationRecord, AidRequest, SupplyOffer, UserRole, AuthUser } from "@/types";
 
 interface FulfilmentTrackingTabProps {
   allocations: AllocationRecord[];
+  requests?: AidRequest[];
+  supplies?: SupplyOffer[];
   onDispatch: (allocId: string, qty: number, driverInfo: string) => Promise<void>;
   onConfirmDelivery: (allocId: string, receivedQty: number, notes?: string) => Promise<void>;
   onCancelAllocation: (allocId: string, reason: string) => Promise<void>;
@@ -33,6 +24,8 @@ interface FulfilmentTrackingTabProps {
 
 export const FulfilmentTrackingTab: React.FC<FulfilmentTrackingTabProps> = ({
   allocations,
+  requests = [],
+  supplies = [],
   onDispatch,
   onConfirmDelivery,
   onCancelAllocation,
@@ -49,19 +42,15 @@ export const FulfilmentTrackingTab: React.FC<FulfilmentTrackingTabProps> = ({
     isRequester || isDonor ? "MY_ITEMS" : "ALL"
   );
 
-  // Form Inputs
   const [actionQty, setActionQty] = useState<number>(0);
   const [notes, setNotes] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
-  // Check if an allocation is relevant to requester or donor
   const isRelevantToUser = (a: AllocationRecord) => {
     if (isRequester) {
-      // Matches St. Jude shelter requests REQ-101 or REQ-104 or user uid
       return a.request_id === "REQ-101" || a.request_id === "REQ-104" || a.request_id.includes(authUser?.uid || "REQ-USR-1");
     }
     if (isDonor) {
-      // Matches Apex Pharma supplies SUP-202 or user uid
       return a.supply_id === "SUP-202" || a.supply_id.includes(authUser?.uid || "DONOR-USR-2");
     }
     return true;
@@ -72,12 +61,12 @@ export const FulfilmentTrackingTab: React.FC<FulfilmentTrackingTabProps> = ({
     setActionType(type);
     if (type === "DISPATCH") {
       setActionQty(alloc.approved_quantity);
-      setNotes("Loaded on relief logistics vehicle");
+      setNotes("Loaded onto relief vehicle");
     } else if (type === "CONFIRM") {
       setActionQty(alloc.dispatched_quantity || alloc.approved_quantity);
-      setNotes(isRequester ? `Received at ${authUser?.organisationName || "St. Jude Shelter"} - Verified by ${authUser?.displayName || "Dr. Suresh Kumar"}` : "");
+      setNotes(isRequester ? `Received at ${authUser?.organisationName || "St. Jude Shelter"}` : "Full quantity received");
     } else {
-      setNotes("Operational cancellation authorized by coordinator");
+      setNotes("Cancelled by coordinator");
     }
   };
 
@@ -95,10 +84,18 @@ export const FulfilmentTrackingTab: React.FC<FulfilmentTrackingTabProps> = ({
       setActiveAlloc(null);
       setActionType(null);
     } catch (err: any) {
-      alert(`Fulfilment update error: ${err.message || "Failed"}`);
+      alert(`Delivery update error: ${err.message || "Failed"}`);
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const statusLabels: Record<string, string> = {
+    Reserved: "Reserved",
+    Dispatched: "On the Way",
+    Received: "Delivered",
+    Disputed: "Issue Reported",
+    Cancelled: "Cancelled",
   };
 
   const filteredAllocations = allocations.filter((a) => {
@@ -119,138 +116,69 @@ export const FulfilmentTrackingTab: React.FC<FulfilmentTrackingTabProps> = ({
         ? a.allocation_status === "Disputed"
         : true;
 
+    const req = requests.find((r) => r.request_id === a.request_id);
+    const sup = supplies.find((s) => s.supply_id === a.supply_id);
+    const q = searchQuery.toLowerCase();
     const matchesSearch =
-      a.allocation_id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      a.request_id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      a.supply_id.toLowerCase().includes(searchQuery.toLowerCase());
+      !q ||
+      a.allocation_id.toLowerCase().includes(q) ||
+      a.request_id.toLowerCase().includes(q) ||
+      a.supply_id.toLowerCase().includes(q) ||
+      (req?.requester_name || "").toLowerCase().includes(q) ||
+      (sup?.donor_name || "").toLowerCase().includes(q);
 
     return matchesFilter && matchesSearch;
   });
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      {/* Role-Specific Portal Header for REQUESTER */}
-      {isRequester && (
-        <div className="rounded-2xl p-5 bg-gradient-to-r from-[#FFFBEB] via-[#FEF3C7]/40 to-[#FFFFFF] border border-[#FDE68A] shadow-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-3.5">
-              <div className="w-11 h-11 rounded-2xl bg-[#D97706] text-white flex items-center justify-center shrink-0 shadow-xs">
-                <Truck className="w-5 h-5" />
-              </div>
-              <div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] uppercase tracking-wide">
-                  Incoming Relief Delivery Portal
-                </span>
-                <h2 className="text-base sm:text-lg font-extrabold text-[#172033] mt-1">
-                  Deliveries for {authUser?.organisationName || "St. Jude Relief Shelter"}
-                </h2>
-                <p className="text-xs text-[#687386]">
-                  Track transit vehicles en route to your shelter and sign off delivery upon receipt
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center bg-[#FFFFFF] border border-[#FDE68A] rounded-xl p-1 shrink-0">
+    <div className="space-y-5 animate-fade-in">
+      {/* Scope Switcher for Requester / Donor + Filter Bar */}
+      <div className="resq-surface rounded-2xl p-4 bg-[#FFFFFF] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {(isRequester || isDonor) && (
+            <div className="flex items-center bg-[#F7F8FA] border border-[#E7EAF0] rounded-xl p-1">
               <button
                 onClick={() => setScopeFilter("MY_ITEMS")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   scopeFilter === "MY_ITEMS"
-                    ? "bg-[#FEF3C7] text-[#92400E] shadow-2xs"
+                    ? "bg-[#FFFFFF] text-[#172033] shadow-xs"
                     : "text-[#687386] hover:text-[#172033]"
                 }`}
               >
-                My Shelter Consignments
+                {isRequester ? "My Shelter" : "My Supplies"}
               </button>
               <button
                 onClick={() => setScopeFilter("ALL")}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   scopeFilter === "ALL"
-                    ? "bg-[#FEF3C7] text-[#92400E] shadow-2xs"
+                    ? "bg-[#FFFFFF] text-[#172033] shadow-xs"
                     : "text-[#687386] hover:text-[#172033]"
                 }`}
               >
-                All Consignments
+                All Deliveries
               </button>
             </div>
-          </div>
-        </div>
-      )}
+          )}
 
-      {/* Role-Specific Portal Header for DONOR */}
-      {isDonor && (
-        <div className="rounded-2xl p-5 bg-gradient-to-r from-[#F0FDFA] via-[#CCFBF1]/40 to-[#FFFFFF] border border-[#99F6E4] shadow-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-3.5">
-              <div className="w-11 h-11 rounded-2xl bg-[#0F766E] text-white flex items-center justify-center shrink-0 shadow-xs">
-                <Package className="w-5 h-5" />
-              </div>
-              <div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#CCFBF1] text-[#0F766E] border border-[#99F6E4] uppercase tracking-wide">
-                  Outbound Donor Consignments
-                </span>
-                <h2 className="text-base sm:text-lg font-extrabold text-[#172033] mt-1">
-                  Dispatches Sourced from {authUser?.organisationName || "Apex Pharma Humanitarian Donation"}
-                </h2>
-                <p className="text-xs text-[#687386]">
-                  Monitor your donated relief supplies reaching flood victims across disaster shelters
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center bg-[#FFFFFF] border border-[#99F6E4] rounded-xl p-1 shrink-0">
-              <button
-                onClick={() => setScopeFilter("MY_ITEMS")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  scopeFilter === "MY_ITEMS"
-                    ? "bg-[#CCFBF1] text-[#0F766E] shadow-2xs"
-                    : "text-[#687386] hover:text-[#172033]"
-                }`}
-              >
-                My Outbound Goods
-              </button>
-              <button
-                onClick={() => setScopeFilter("ALL")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                  scopeFilter === "ALL"
-                    ? "bg-[#CCFBF1] text-[#0F766E] shadow-2xs"
-                    : "text-[#687386] hover:text-[#172033]"
-                }`}
-              >
-                All Regional Dispatches
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 1. Header & Controls */}
-      <div className="resq-surface rounded-2xl p-5 bg-[#FFFFFF] flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#172033] text-white flex items-center justify-center shrink-0 shadow-xs">
-              <Truck className="w-4 h-4 text-[#12B8A6]" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-[#172033] tracking-tight">
-                {isRequester
-                  ? "Shelter Delivery Custody & Receipt Verification"
-                  : isDonor
-                  ? "Donation Chain of Custody & Transit"
-                  : "Consignment Deliveries & Chain of Custody"}
-              </h2>
-              <p className="text-xs text-[#687386]">
-                End-to-end transparent verification from depot reservation to verified recipient receipt
-              </p>
-            </div>
+          <div className="relative min-w-[200px]">
+            <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-[#8C9BAE]" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search shelter, warehouse, or ID..."
+              className="w-full bg-[#F7F8FA] border border-[#E7EAF0] text-[#172033] text-xs rounded-xl pl-8 pr-3 py-2 focus:outline-none focus:border-[#CBD5E1]"
+            />
           </div>
         </div>
 
-        {/* Filter Pills */}
         <div className="flex flex-wrap items-center gap-1.5">
           {[
             { id: "ALL", label: `All (${allocations.length})` },
             { id: "RESERVED", label: `Reserved (${allocations.filter((a) => a.allocation_status === "Reserved").length})` },
-            { id: "TRANSIT", label: `In Transit (${allocations.filter((a) => a.allocation_status === "Dispatched").length})` },
+            { id: "TRANSIT", label: `On the Way (${allocations.filter((a) => a.allocation_status === "Dispatched").length})` },
             { id: "DELIVERED", label: `Delivered (${allocations.filter((a) => a.allocation_status === "Received").length})` },
-            { id: "DISPUTED", label: `Disputed (${allocations.filter((a) => a.allocation_status === "Disputed").length})` },
+            { id: "DISPUTED", label: `Issues (${allocations.filter((a) => a.allocation_status === "Disputed").length})` },
           ].map((pill) => (
             <button
               key={pill.id}
@@ -267,116 +195,94 @@ export const FulfilmentTrackingTab: React.FC<FulfilmentTrackingTabProps> = ({
         </div>
       </div>
 
-      {/* 2. Allocations Delivery Timeline Cards */}
+      {/* Deliveries List */}
       <div className="space-y-4">
         {filteredAllocations.length === 0 ? (
           <div className="resq-surface rounded-2xl p-8 text-center bg-[#FFFFFF]">
             <Truck className="w-8 h-8 text-[#8C9BAE] mx-auto mb-2 opacity-50" />
-            <h4 className="font-bold text-sm text-[#172033]">No consignments in this state</h4>
+            <h4 className="font-bold text-sm text-[#172033]">No deliveries found</h4>
             <p className="text-xs text-[#687386] mt-1">
-              Select another filter or generate allocations in the Allocation Engine.
+              Try clearing your filters or approve a new match in Match Supplies.
             </p>
           </div>
         ) : (
           filteredAllocations.map((alloc) => {
+            const req = requests.find((r) => r.request_id === alloc.request_id);
+            const sup = supplies.find((s) => s.supply_id === alloc.supply_id);
+            const shelterName = req?.requester_name || alloc.request_id;
+            const depotName = sup?.donor_name || alloc.supply_id;
+            const category = req?.item_category || sup?.item_category || "Supplies";
+
             const isDelivered = alloc.allocation_status === "Received";
             const isInTransit = alloc.allocation_status === "Dispatched";
             const isReserved = alloc.allocation_status === "Reserved";
             const isDisputed = alloc.allocation_status === "Disputed";
             const isCancelled = alloc.allocation_status === "Cancelled";
-
-            // Determine timeline stage: 1=Reserved, 2=In Transit, 3=Delivered
             const stage = isDelivered ? 3 : isInTransit ? 2 : 1;
 
             return (
               <div
                 key={alloc.allocation_id}
-                className="resq-surface rounded-2xl p-5 bg-[#FFFFFF] space-y-4 hover:border-[#D1D5DB] transition-all"
+                className="resq-surface rounded-2xl p-5 bg-[#FFFFFF] space-y-4"
               >
-                {/* Header row */}
+                {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#E7EAF0]">
-                  <div className="flex items-center gap-2.5">
-                    <span className="font-mono font-bold text-sm text-[#172033]">
-                      #{alloc.allocation_id}
-                    </span>
-                    <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
-                        isDelivered
-                          ? "bg-[#F0FDF4] text-[#15803D] border border-[#DCFCE7]"
-                          : isInTransit
-                          ? "bg-[#FFFBEB] text-[#B45309] border border-[#FEF3C7]"
-                          : isDisputed
-                          ? "bg-[#FEF2F2] text-[#F04452] border border-[#FEE2E2]"
-                          : isCancelled
-                          ? "bg-[#F1F5F9] text-[#64748B]"
-                          : "bg-[#F0FDFA] text-[#0F766E] border border-[#CCFBF1]"
-                      }`}
-                    >
-                      {alloc.allocation_status}
-                    </span>
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-bold text-sm text-[#172033]">
+                        {alloc.approved_quantity} {alloc.unit} of {category.toLowerCase()} &rarr; {shelterName}
+                      </span>
+                      <span
+                        className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                          isDelivered
+                            ? "bg-[#F0FDF4] text-[#15803D] border border-[#DCFCE7]"
+                            : isInTransit
+                            ? "bg-[#FFFBEB] text-[#B45309] border border-[#FEF3C7]"
+                            : isDisputed
+                            ? "bg-[#FEF2F2] text-[#F04452] border border-[#FEE2E2]"
+                            : isCancelled
+                            ? "bg-[#F1F5F9] text-[#64748B]"
+                            : "bg-[#F0FDFA] text-[#0F766E] border border-[#CCFBF1]"
+                        }`}
+                      >
+                        {statusLabels[alloc.allocation_status] || alloc.allocation_status}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#687386] mt-0.5">
+                      From <span className="font-medium text-[#172033]">{depotName}</span> &bull; Delivery ID #{alloc.allocation_id}
+                    </p>
                   </div>
 
-                  <div className="flex items-center gap-2 text-xs text-[#687386]">
+                  <div className="flex items-center gap-1.5 text-xs text-[#687386] shrink-0">
                     <Clock className="w-3.5 h-3.5 text-[#8C9BAE]" />
-                    <span>Updated: {new Date(alloc.updated_at || alloc.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                    <span>Updated {new Date(alloc.updated_at || alloc.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                   </div>
                 </div>
 
-                {/* Details & Quantities */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-[#FAFBFD] p-3 rounded-xl border border-[#E7EAF0] text-xs">
-                  <div>
-                    <span className="text-[10px] text-[#8C9BAE] block">Target Request</span>
-                    <span className="font-semibold text-[#172033] font-mono">{alloc.request_id}</span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-[#8C9BAE] block">Source Depot</span>
-                    <span className="font-semibold text-[#0F766E] font-mono">{alloc.supply_id}</span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-[#8C9BAE] block">Approved Quantity</span>
-                    <span className="font-bold text-[#172033]">
-                      {alloc.approved_quantity} {alloc.unit}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-[#8C9BAE] block">Authorized Coordinator</span>
-                    <span className="font-semibold text-[#172033] truncate block">
-                      {alloc.approved_by}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Visual Delivery Timeline */}
-                <div className="pt-2">
-                  <span className="text-[11px] font-semibold text-[#8C9BAE] uppercase tracking-wider block mb-3">
-                    Chain of Custody Progress
-                  </span>
-
-                  <div className="relative flex items-center justify-between">
-                    {/* Connecting line */}
-                    <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-[#E7EAF0] -translate-y-1/2 z-0" />
+                {/* 3-Step Delivery Progress */}
+                <div className="pt-1">
+                  <div className="relative flex items-center justify-between max-w-2xl mx-auto">
+                    <div className="absolute top-3.5 left-6 right-6 h-0.5 bg-[#E7EAF0] z-0" />
                     <div
-                      className="absolute top-1/2 left-0 h-0.5 bg-[#12B8A6] -translate-y-1/2 z-0 transition-all duration-500"
+                      className="absolute top-3.5 left-6 h-0.5 bg-[#12B8A6] z-0 transition-all duration-500"
                       style={{
-                        width: stage === 3 ? "100%" : stage === 2 ? "50%" : "0%",
+                        width: stage === 3 ? "calc(100% - 48px)" : stage === 2 ? "calc(50% - 24px)" : "0%",
                       }}
                     />
 
-                    {/* Step 1: Stock Reserved */}
-                    <div className="relative z-10 flex flex-col items-center">
-                      <div className="w-7 h-7 rounded-full bg-[#12B8A6] text-white flex items-center justify-center font-bold text-xs shadow-xs">
+                    <div className="relative z-10 flex flex-col items-center text-center">
+                      <div className="w-7 h-7 rounded-full bg-[#12B8A6] text-white flex items-center justify-center shadow-xs">
                         <CheckCircle2 className="w-4 h-4" />
                       </div>
-                      <span className="text-[11px] font-semibold text-[#172033] mt-1.5">
-                        Stock Reserved
+                      <span className="text-xs font-semibold text-[#172033] mt-1.5">
+                        1. Reserved
                       </span>
-                      <span className="text-[10px] text-[#8C9BAE]">Depot inventory locked</span>
+                      <span className="text-[11px] text-[#687386]">Stock locked</span>
                     </div>
 
-                    {/* Step 2: In Transit */}
-                    <div className="relative z-10 flex flex-col items-center">
+                    <div className="relative z-10 flex flex-col items-center text-center">
                       <div
-                        className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shadow-xs transition-colors ${
+                        className={`w-7 h-7 rounded-full flex items-center justify-center shadow-xs transition-colors ${
                           stage >= 2
                             ? "bg-[#12B8A6] text-white"
                             : "bg-[#FFFFFF] border-2 border-[#E7EAF0] text-[#8C9BAE]"
@@ -384,22 +290,17 @@ export const FulfilmentTrackingTab: React.FC<FulfilmentTrackingTabProps> = ({
                       >
                         <Truck className="w-3.5 h-3.5" />
                       </div>
-                      <span
-                        className={`text-[11px] font-semibold mt-1.5 ${
-                          stage >= 2 ? "text-[#172033]" : "text-[#8C9BAE]"
-                        }`}
-                      >
-                        Dispatched
+                      <span className={`text-xs font-semibold mt-1.5 ${stage >= 2 ? "text-[#172033]" : "text-[#8C9BAE]"}`}>
+                        2. On the Way
                       </span>
-                      <span className="text-[10px] text-[#8C9BAE]">
-                        {alloc.dispatched_quantity ? `${alloc.dispatched_quantity} ${alloc.unit} in transit` : "Awaiting dispatch"}
+                      <span className="text-[11px] text-[#687386]">
+                        {alloc.dispatched_quantity ? `${alloc.dispatched_quantity} ${alloc.unit} sent` : "Waiting to ship"}
                       </span>
                     </div>
 
-                    {/* Step 3: Recipient Verified */}
-                    <div className="relative z-10 flex flex-col items-center">
+                    <div className="relative z-10 flex flex-col items-center text-center">
                       <div
-                        className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shadow-xs transition-colors ${
+                        className={`w-7 h-7 rounded-full flex items-center justify-center shadow-xs transition-colors ${
                           stage >= 3
                             ? "bg-[#16A34A] text-white"
                             : "bg-[#FFFFFF] border-2 border-[#E7EAF0] text-[#8C9BAE]"
@@ -407,57 +308,52 @@ export const FulfilmentTrackingTab: React.FC<FulfilmentTrackingTabProps> = ({
                       >
                         <ShieldCheck className="w-4 h-4" />
                       </div>
-                      <span
-                        className={`text-[11px] font-semibold mt-1.5 ${
-                          stage >= 3 ? "text-[#15803D]" : "text-[#8C9BAE]"
-                        }`}
-                      >
-                        Delivered
+                      <span className={`text-xs font-semibold mt-1.5 ${stage >= 3 ? "text-[#15803D]" : "text-[#8C9BAE]"}`}>
+                        3. Delivered
                       </span>
-                      <span className="text-[10px] text-[#8C9BAE]">
-                        {alloc.received_quantity ? `${alloc.received_quantity} ${alloc.unit} verified` : "Pending shelter receipt"}
+                      <span className="text-[11px] text-[#687386]">
+                        {alloc.received_quantity ? `${alloc.received_quantity} ${alloc.unit} received` : "Pending sign-off"}
                       </span>
                     </div>
                   </div>
                 </div>
 
-                {/* Actions row */}
-                <div className="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#E7EAF0]">
-                  <div className="text-[11px] text-[#687386]">
-                    {alloc.override_reason && (
-                      <span>Note: &quot;{alloc.override_reason}&quot;</span>
-                    )}
+                {/* Actions */}
+                <div className="pt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E7EAF0]">
+                  <div className="text-xs text-[#687386]">
+                    Approved by <span className="font-medium text-[#172033]">{alloc.approved_by}</span>
+                    {alloc.override_reason && ` • Note: "${alloc.override_reason}"`}
                   </div>
 
                   <div className="flex items-center gap-2">
                     {isReserved && !isRequester && (
                       <button
                         onClick={() => handleOpenAction(alloc, "DISPATCH")}
-                        className="px-3 py-1.5 rounded-lg bg-[#172033] hover:bg-[#232F48] text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="px-3.5 py-2 rounded-xl bg-[#172033] hover:bg-[#232F48] text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Truck className="w-3.5 h-3.5 text-[#12B8A6]" />
-                        <span>Dispatch Consignment</span>
+                        <span>Send Delivery</span>
                       </button>
                     )}
 
                     {isInTransit && (
                       <button
                         onClick={() => handleOpenAction(alloc, "CONFIRM")}
-                        className={`px-3 py-1.5 rounded-lg text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-all cursor-pointer ${
+                        className={`px-3.5 py-2 rounded-xl text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-all cursor-pointer ${
                           isRequester
-                            ? "bg-[#D97706] hover:bg-[#B45309] ring-2 ring-amber-400/30"
+                            ? "bg-[#D97706] hover:bg-[#B45309]"
                             : "bg-[#16A34A] hover:bg-[#15803D]"
                         }`}
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>{isRequester ? "Sign Off & Confirm Shelter Receipt" : "Confirm Delivery Receipt"}</span>
+                        <span>Confirm Received</span>
                       </button>
                     )}
 
                     {!isDelivered && !isCancelled && !isRequester && !isDonor && (
                       <button
                         onClick={() => handleOpenAction(alloc, "CANCEL")}
-                        className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#687386] hover:text-[#F04452] hover:bg-[#FEF2F2] transition-colors cursor-pointer"
+                        className="px-3 py-2 rounded-xl text-xs font-semibold text-[#687386] hover:text-[#F04452] hover:bg-[#FEF2F2] transition-colors cursor-pointer"
                       >
                         Cancel &amp; Release Stock
                       </button>
@@ -470,24 +366,24 @@ export const FulfilmentTrackingTab: React.FC<FulfilmentTrackingTabProps> = ({
         )}
       </div>
 
-      {/* 3. Action Modals (Dispatch / Confirm Delivery / Cancel) */}
+      {/* Action Modal */}
       {activeAlloc && actionType && (
         <div className="fixed inset-0 z-50 bg-[#172033]/40 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-[#FFFFFF] border border-[#E7EAF0] rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4 animate-fade-in">
             <div className="flex items-center justify-between border-b border-[#E7EAF0] pb-3">
               <h3 className="font-bold text-[#172033] text-base">
                 {actionType === "DISPATCH"
-                  ? "Dispatch Relief Consignment"
+                  ? "Send Delivery"
                   : actionType === "CONFIRM"
-                  ? "Confirm Delivery at Shelter"
-                  : "Cancel Allocation"}
+                  ? "Confirm Delivery Received"
+                  : "Cancel Delivery"}
               </h3>
               <button
                 onClick={() => {
                   setActiveAlloc(null);
                   setActionType(null);
                 }}
-                className="p-1 rounded-md text-[#8C9BAE] hover:text-[#172033]"
+                className="p-1 rounded-md text-[#8C9BAE] hover:text-[#172033] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -496,38 +392,40 @@ export const FulfilmentTrackingTab: React.FC<FulfilmentTrackingTabProps> = ({
             <div className="space-y-3.5 text-xs">
               <div className="p-3 rounded-xl bg-[#F7F8FA] border border-[#E7EAF0]">
                 <div className="flex justify-between">
-                  <span className="text-[#8C9BAE]">Consignment ID:</span>
+                  <span className="text-[#687386]">Delivery ID:</span>
                   <span className="font-mono font-bold text-[#172033]">#{activeAlloc.allocation_id}</span>
                 </div>
                 <div className="flex justify-between mt-1">
-                  <span className="text-[#8C9BAE]">Approved Quantity:</span>
+                  <span className="text-[#687386]">Approved Amount:</span>
                   <span className="font-bold text-[#172033]">
                     {activeAlloc.approved_quantity} {activeAlloc.unit}
                   </span>
                 </div>
               </div>
 
-              <div>
-                <label className="block text-[#172033] font-semibold mb-1">
-                  {actionType === "CONFIRM" ? "Quantity Actually Received" : "Quantity Dispatched"}
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  max={activeAlloc.approved_quantity}
-                  value={actionQty}
-                  onChange={(e) => setActionQty(Number(e.target.value))}
-                  className="w-full bg-[#F7F8FA] border border-[#E7EAF0] rounded-xl p-2.5 text-[#172033] font-bold text-sm focus:outline-none"
-                />
-              </div>
+              {actionType !== "CANCEL" && (
+                <div>
+                  <label className="block text-[#172033] font-semibold mb-1">
+                    {actionType === "CONFIRM" ? "Amount Received" : "Amount Loaded"} ({activeAlloc.unit})
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    max={activeAlloc.approved_quantity}
+                    value={actionQty}
+                    onChange={(e) => setActionQty(Number(e.target.value))}
+                    className="w-full bg-[#F7F8FA] border border-[#E7EAF0] rounded-xl p-2.5 text-[#172033] font-bold text-sm focus:outline-none"
+                  />
+                </div>
+              )}
 
               <div>
                 <label className="block text-[#172033] font-semibold mb-1">
                   {actionType === "DISPATCH"
-                    ? "Logistics Vehicle & Driver Details"
+                    ? "Driver / Vehicle Info"
                     : actionType === "CONFIRM"
-                    ? "Recipient Verification Notes / Discrepancy"
-                    : "Reason for Stock Cancellation"}
+                    ? "Delivery Notes (optional)"
+                    : "Reason for Cancellation"}
                 </label>
                 <input
                   type="text"
@@ -552,7 +450,7 @@ export const FulfilmentTrackingTab: React.FC<FulfilmentTrackingTabProps> = ({
                 <button
                   type="button"
                   onClick={handleExecuteAction}
-                  disabled={isSubmitting || actionQty <= 0}
+                  disabled={isSubmitting || (actionType !== "CANCEL" && actionQty <= 0)}
                   className={`px-4 py-2 rounded-xl text-white font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-50 ${
                     actionType === "CONFIRM"
                       ? "bg-[#16A34A] hover:bg-[#15803D]"
@@ -561,7 +459,7 @@ export const FulfilmentTrackingTab: React.FC<FulfilmentTrackingTabProps> = ({
                       : "bg-[#F04452] hover:bg-[#E02E3D]"
                   }`}
                 >
-                  {isSubmitting ? "Updating..." : "Commit Update"}
+                  {isSubmitting ? "Saving..." : "Confirm"}
                 </button>
               </div>
             </div>

@@ -23,40 +23,22 @@ export const AuditLogTab: React.FC<AuditLogTabProps> = ({ logs }) => {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* 1. Header & Controls */}
-      <div className="resq-surface rounded-2xl p-5 bg-[#FFFFFF] flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#172033] text-white flex items-center justify-center shrink-0 shadow-xs">
-              <History className="w-4 h-4 text-[#12B8A6]" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-[#172033] tracking-tight">
-                Immutable Audit Trail &amp; Chain of Custody
-              </h2>
-              <p className="text-xs text-[#687386]">
-                Append-only cryptographic ledger of stock reservations, dispatches, handoffs, and coordinator overrides
-              </p>
-            </div>
-          </div>
+      {/* 1. Search & Count Bar */}
+      <div className="resq-surface rounded-2xl p-4 bg-[#FFFFFF] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="relative min-w-[220px] sm:min-w-[300px]">
+          <Search className="w-4 h-4 absolute left-3 top-2.5 text-[#8C9BAE]" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by action, person, or ID..."
+            className="w-full bg-[#F7F8FA] border border-[#E7EAF0] text-[#172033] text-xs rounded-xl pl-9 pr-3 py-2 focus:outline-none focus:border-[#CBD5E1]"
+          />
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="relative min-w-[200px] sm:min-w-[260px]">
-            <Search className="w-4 h-4 absolute left-3 top-2.5 text-[#8C9BAE]" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by action, actor, or entity..."
-              className="w-full bg-[#F7F8FA] border border-[#E7EAF0] text-[#172033] text-xs rounded-xl pl-9 pr-3 py-2 focus:outline-none focus:border-[#CBD5E1]"
-            />
-          </div>
-
-          <span className="text-xs text-[#0F766E] bg-[#F0FDFA] px-2.5 py-1.5 rounded-xl border border-[#CCFBF1] font-mono font-semibold whitespace-nowrap">
-            {logs.length} Transactions
-          </span>
-        </div>
+        <span className="text-xs text-[#0F766E] bg-[#F0FDFA] px-3 py-1.5 rounded-xl border border-[#CCFBF1] font-semibold whitespace-nowrap self-start sm:self-auto">
+          {logs.length} Recorded Actions
+        </span>
       </div>
 
       {/* 2. Audit Trail Table */}

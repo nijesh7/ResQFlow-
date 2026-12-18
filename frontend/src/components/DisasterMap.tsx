@@ -222,13 +222,13 @@ export const DisasterMap: React.FC<DisasterMapProps> = ({
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="font-bold text-sm text-[#172033]">Operations Map</h3>
+              <h3 className="font-bold text-sm text-[#172033]">Shelters &amp; Warehouses Map</h3>
               <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F0FDFA] text-[#0F766E] border border-[#CCFBF1]">
-                {filteredRequests.length} Needs &bull; {filteredSupplies.length} Depots
+                {filteredRequests.length} Requests &bull; {filteredSupplies.length} Warehouses
               </span>
             </div>
             <p className="text-[11px] text-[#687386]">
-              Real-time geospatial distribution of shelter demands and supply clusters
+              Click any pin on the map to see details
             </p>
           </div>
         </div>

@@ -96,29 +96,18 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
 
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* 1. Header & Summary Strip */}
-      <div className="resq-surface rounded-2xl p-5 bg-[#FFFFFF] flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* 1. Coverage Summary Strip */}
+      <div className="resq-surface rounded-2xl p-4 sm:p-5 bg-[#FFFFFF] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#172033] text-white flex items-center justify-center shrink-0 shadow-xs">
-              <BarChart2 className="w-4 h-4 text-[#12B8A6]" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-[#172033] tracking-tight">
-                Operations Telemetry &amp; Demand Coverage
-              </h2>
-              <p className="text-xs text-[#687386]">
-                Empirical resource analytics, fulfillment efficiency, and supply deficit diagnostics
-              </p>
-            </div>
-          </div>
+          <h2 className="text-sm font-bold text-[#172033]">Overall Supply Coverage</h2>
+          <p className="text-xs text-[#687386]">
+            How much of the total requested aid is covered by available and reserved supplies
+          </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="px-3 py-1.5 rounded-xl bg-[#F0FDFA] border border-[#CCFBF1] text-xs font-semibold text-[#0F766E] flex items-center gap-1.5">
-            <Percent className="w-3.5 h-3.5" />
-            <span>Overall Coverage: {overallCoverageRate}%</span>
-          </div>
+        <div className="px-3.5 py-2 rounded-xl bg-[#F0FDFA] border border-[#CCFBF1] text-xs font-bold text-[#0F766E] flex items-center gap-1.5 self-start sm:self-auto">
+          <Percent className="w-3.5 h-3.5" />
+          <span>{overallCoverageRate}% Covered</span>
         </div>
       </div>
 

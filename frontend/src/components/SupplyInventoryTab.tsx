@@ -159,71 +159,42 @@ export const SupplyInventoryTab: React.FC<SupplyInventoryTabProps> = ({
       {/* Role-Specific Portal Header for DONOR */}
       {isDonor ? (
         <div className="space-y-4">
-          <div className="rounded-2xl p-5 bg-gradient-to-r from-[#F0FDFA] via-[#CCFBF1]/40 to-[#FFFFFF] border border-[#99F6E4] shadow-xs">
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-              <div className="flex items-start gap-3.5">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0F766E] to-[#115E59] text-white flex items-center justify-center shrink-0 shadow-sm shadow-teal-500/20">
-                  <Boxes className="w-6 h-6" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#CCFBF1] text-[#0F766E] border border-[#99F6E4] uppercase tracking-wide">
-                      Humanitarian Partner Portal
-                    </span>
-                    <span className="text-xs text-[#0F766E] font-semibold flex items-center gap-1">
-                      <ShieldCheck className="w-3.5 h-3.5" /> Depot #DEP-01 &bull; Verified Accreditation
-                    </span>
-                  </div>
-                  <h2 className="text-lg sm:text-xl font-extrabold text-[#172033] mt-1">
-                    {authUser?.organisationName || "Apex Pharma Humanitarian Donation"}
-                  </h2>
-                  <p className="text-xs text-[#687386] font-medium mt-0.5">
-                    Logistics Manager: <span className="font-semibold text-[#172033]">{authUser?.displayName || "Apex Logistics Hub"}</span> &bull; Stock synchronized with Central Allocation Engine
-                  </p>
-                </div>
+          <div className="resq-surface rounded-2xl p-4 sm:p-5 bg-[#FFFFFF] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#F0FDFA] border border-[#CCFBF1] text-[#0F766E] flex items-center justify-center shrink-0">
+                <Boxes className="w-5 h-5" />
               </div>
-
-              <div className="flex flex-wrap items-center gap-2.5">
-                <div className="flex items-center gap-3 px-3.5 py-2 rounded-xl bg-white border border-[#99F6E4] shadow-2xs text-xs">
-                  <div>
-                    <span className="text-[10px] text-[#8C9BAE] uppercase font-bold block">My Donated Units</span>
-                    <span className="font-extrabold text-sm text-[#172033]">{myTotalPledged.toLocaleString()}</span>
-                  </div>
-                  <div className="w-px h-7 bg-[#E7EAF0]" />
-                  <div>
-                    <span className="text-[10px] text-[#0F766E] uppercase font-bold block">Available Stock</span>
-                    <span className="font-extrabold text-sm text-[#0F766E]">{myTotalAvail.toLocaleString()}</span>
-                  </div>
-                  <div className="w-px h-7 bg-[#E7EAF0]" />
-                  <div>
-                    <span className="text-[10px] text-[#B45309] uppercase font-bold block">Allocated to Shelters</span>
-                    <span className="font-extrabold text-sm text-[#B45309]">{myTotalReserved.toLocaleString()}</span>
-                  </div>
-                </div>
-
-                <button
-                  onClick={() => {
-                    setDonorName(authUser?.organisationName || "Apex Pharma Humanitarian Donation");
-                    setShowModal(true);
-                  }}
-                  className="px-4 py-2.5 rounded-xl bg-[#172033] hover:bg-[#232F48] text-white font-bold text-xs shadow-xs flex items-center gap-2 transition-all cursor-pointer"
-                >
-                  <Plus className="w-4 h-4 text-[#12B8A6]" />
-                  <span>+ Custom Supply Pledge</span>
-                </button>
+              <div>
+                <h2 className="text-base font-bold text-[#172033]">
+                  {authUser?.organisationName || "Apex Pharma Humanitarian Donation"}
+                </h2>
+                <p className="text-xs text-[#687386] mt-0.5">
+                  Manager: <span className="font-semibold text-[#172033]">{authUser?.displayName || "Apex Logistics Hub"}</span> &bull; {myTotalAvail.toLocaleString()} units available, {myTotalReserved.toLocaleString()} reserved
+                </p>
               </div>
             </div>
+
+            <button
+              onClick={() => {
+                setDonorName(authUser?.organisationName || "Apex Pharma Humanitarian Donation");
+                setShowModal(true);
+              }}
+              className="px-4 py-2.5 rounded-xl bg-[#172033] hover:bg-[#232F48] text-white font-semibold text-xs shadow-xs flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
+            >
+              <Plus className="w-4 h-4 text-[#12B8A6]" />
+              <span>Add Supplies</span>
+            </button>
           </div>
 
-          {/* 1-Click Fast Stock Pledge Presets to Make Donating Super Easy */}
-          <div className="bg-[#FFFFFF] border border-[#E7EAF0] rounded-2xl p-4 shadow-xs">
+          {/* 1-Click Fast Donation Presets */}
+          <div className="bg-[#FFFFFF] border border-[#E7EAF0] rounded-2xl p-3.5 sm:p-4 shadow-xs">
             <div className="flex items-center justify-between mb-2.5">
-              <span className="text-xs font-bold text-[#172033] flex items-center gap-1.5">
-                <span className="text-teal-600">⚡</span> 1-Click Fast Donation Presets:
+              <span className="text-xs font-bold text-[#172033]">
+                Quick-Add Supply Batches
               </span>
-              <span className="text-[11px] text-[#8C9BAE]">Tap any batch preset to commit verified stock instantly</span>
+              <span className="text-[11px] text-[#687386]">Click one to register stock right away</span>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <button
                 type="button"
                 onClick={() =>
@@ -234,13 +205,13 @@ export const SupplyInventoryTab: React.FC<SupplyInventoryTabProps> = ({
                     "Pallet of sealed 20-liter drinking water cans ready for transit."
                   )
                 }
-                className="p-3 rounded-xl border border-[#CCFBF1] bg-[#F0FDFA] hover:bg-[#CCFBF1]/60 text-left transition-all cursor-pointer group"
+                className="p-2.5 rounded-xl border border-[#CCFBF1] bg-[#F0FDFA] hover:bg-[#CCFBF1]/60 text-left transition-all cursor-pointer"
               >
-                <div className="flex items-center gap-2">
-                  <Droplets className="w-4 h-4 text-[#0F766E]" />
+                <div className="flex items-center gap-1.5">
+                  <Droplets className="w-3.5 h-3.5 text-[#0F766E]" />
                   <span className="text-xs font-bold text-[#0F766E]">+ 600L Water</span>
                 </div>
-                <span className="text-[10px] text-[#687386] mt-1 block">Pallet sealed &bull; Ready</span>
+                <span className="text-[11px] text-[#687386] mt-0.5 block">Sealed cans</span>
               </button>
 
               <button
@@ -253,13 +224,13 @@ export const SupplyInventoryTab: React.FC<SupplyInventoryTabProps> = ({
                     "Emergency sterile trauma kits, bandages, and antibiotic ointments."
                   )
                 }
-                className="p-3 rounded-xl border border-[#FEE2E2] bg-[#FEF2F2] hover:bg-[#FEE2E2]/60 text-left transition-all cursor-pointer group"
+                className="p-2.5 rounded-xl border border-[#FEE2E2] bg-[#FEF2F2] hover:bg-[#FEE2E2]/60 text-left transition-all cursor-pointer"
               >
-                <div className="flex items-center gap-2">
-                  <Pill className="w-4 h-4 text-[#F04452]" />
+                <div className="flex items-center gap-1.5">
+                  <Pill className="w-3.5 h-3.5 text-[#F04452]" />
                   <span className="text-xs font-bold text-[#F04452]">+ 60 Trauma Kits</span>
                 </div>
-                <span className="text-[10px] text-[#687386] mt-1 block">Hospital grade &bull; Valid 90d</span>
+                <span className="text-[11px] text-[#687386] mt-0.5 block">Medical grade</span>
               </button>
 
               <button
@@ -272,13 +243,13 @@ export const SupplyInventoryTab: React.FC<SupplyInventoryTabProps> = ({
                     "High-calorie emergency food bars and ready-to-eat meal rations."
                   )
                 }
-                className="p-3 rounded-xl border border-[#FEF3C7] bg-[#FFFBEB] hover:bg-[#FEF3C7]/60 text-left transition-all cursor-pointer group"
+                className="p-2.5 rounded-xl border border-[#FEF3C7] bg-[#FFFBEB] hover:bg-[#FEF3C7]/60 text-left transition-all cursor-pointer"
               >
-                <div className="flex items-center gap-2">
-                  <UtensilsCrossed className="w-4 h-4 text-[#B45309]" />
+                <div className="flex items-center gap-1.5">
+                  <UtensilsCrossed className="w-3.5 h-3.5 text-[#B45309]" />
                   <span className="text-xs font-bold text-[#B45309]">+ 200 Ration Boxes</span>
                 </div>
-                <span className="text-[10px] text-[#687386] mt-1 block">Ready meals &bull; Shelf stable</span>
+                <span className="text-[11px] text-[#687386] mt-0.5 block">Ready meals</span>
               </button>
 
               <button
@@ -291,13 +262,13 @@ export const SupplyInventoryTab: React.FC<SupplyInventoryTabProps> = ({
                     "Reinforced disaster tarpaulins, tent poles, and heavy-duty ground pegs."
                   )
                 }
-                className="p-3 rounded-xl border border-[#EDE9FE] bg-[#F5F3FF] hover:bg-[#EDE9FE]/60 text-left transition-all cursor-pointer group"
+                className="p-2.5 rounded-xl border border-[#EDE9FE] bg-[#F5F3FF] hover:bg-[#EDE9FE]/60 text-left transition-all cursor-pointer"
               >
-                <div className="flex items-center gap-2">
-                  <Tent className="w-4 h-4 text-[#7C3AED]" />
+                <div className="flex items-center gap-1.5">
+                  <Tent className="w-3.5 h-3.5 text-[#7C3AED]" />
                   <span className="text-xs font-bold text-[#7C3AED]">+ 40 Shelter Kits</span>
                 </div>
-                <span className="text-[10px] text-[#687386] mt-1 block">Weatherproof &bull; Evacuee grade</span>
+                <span className="text-[11px] text-[#687386] mt-0.5 block">Weatherproof</span>
               </button>
             </div>
           </div>
@@ -338,18 +309,18 @@ export const SupplyInventoryTab: React.FC<SupplyInventoryTabProps> = ({
 
         <div className="resq-surface rounded-2xl p-4 sm:p-5 bg-[#FFFFFF]">
           <span className="text-xs font-semibold text-[#687386]">
-            {isDonor ? "Active Batches" : "Verified Stockpoints"}
+            {isDonor ? "My Batches" : "Supply Warehouses"}
           </span>
           <div className="flex items-baseline gap-2 mt-1">
             <span className="text-2xl sm:text-3xl font-extrabold text-[#172033]">
               {isDonor ? mySupplies.length : supplies.length}
             </span>
             <span className="text-[11px] font-bold text-[#15803D] bg-[#F0FDF4] px-1.5 py-0.5 rounded border border-[#DCFCE7]">
-              {isDonor ? "Batches" : "Depots"}
+              Active
             </span>
           </div>
           <p className="text-[11px] text-[#8C9BAE] mt-2">
-            {isDonor ? "Medical & relief supplies registered" : "Chennai Emergency Logistics Network"}
+            {isDonor ? "Registered supply batches" : "Locations with ready supplies"}
           </p>
         </div>
       </div>
@@ -412,7 +383,7 @@ export const SupplyInventoryTab: React.FC<SupplyInventoryTabProps> = ({
             className="px-4 py-2 rounded-xl bg-[#172033] hover:bg-[#232F48] text-white font-semibold text-xs shadow-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4 text-[#12B8A6]" />
-            <span>Register Supply Offer</span>
+            <span>Add Supplies</span>
           </button>
         )}
       </div>

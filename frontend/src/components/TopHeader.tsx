@@ -1,20 +1,18 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { UserRole, AuthUser } from "@/types";
 import {
   Bell,
   RefreshCw,
   Menu,
   ChevronRight,
-  Shield,
   ShieldCheck,
   HeartHandshake,
   Package,
   UserCheck,
   LogOut,
   HelpCircle,
-  Sparkles,
   ChevronDown,
   Check
 } from "lucide-react";
@@ -47,74 +45,53 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   onRoleChange,
   onSignOut,
   onToggleMobileSidebar,
-  onGlobalSearch,
-  onOpenLogin,
   onOpenHowItWorks,
 }) => {
-  const [timeStr, setTimeStr] = useState<string>("");
   const [isRoleMenuOpen, setIsRoleMenuOpen] = useState<boolean>(false);
 
-  useEffect(() => {
-    const updateTime = () => {
-      const now = new Date();
-      setTimeStr(
-        now.toTimeString().substring(0, 8) + " UTC"
-      );
-    };
-    updateTime();
-    const interval = setInterval(updateTime, 1000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const roleParents: Record<UserRole, string> = {
-    COORDINATOR: "Disaster Command HQ",
-    REQUESTER: "Shelter Requester Portal",
-    DONOR: "Humanitarian Donor Portal",
-    ADMIN: "Platform Admin Console",
+  const tabTitles: Record<string, string> = {
+    OVERVIEW: "Dashboard",
+    MAP: "Operations Map",
+    REQUESTS: currentRole === "REQUESTER" ? "My Shelter Requests" : "Aid Requests",
+    SUPPLIES: currentRole === "DONOR" ? "My Supplies" : "Supply Stock",
+    ALLOCATIONS: "Match Supplies",
+    FULFILMENT: currentRole === "REQUESTER" ? "Incoming Deliveries" : currentRole === "DONOR" ? "Outbound Deliveries" : "Deliveries",
+    ANALYTICS: currentRole === "DONOR" ? "Donation Impact" : "Analytics",
+    ADMIN: "Partners & Setup",
+    AUDIT: "Activity Log",
   };
 
-  const tabBreadcrumbs: Record<string, { parent: string; current: string }> = {
-    OVERVIEW: { parent: "Operations", current: "Relief Operations Command" },
-    MAP: { parent: "Geospatial", current: "Operations Map" },
-    REQUESTS: { parent: "Shelter Demands", current: currentRole === "REQUESTER" ? "My Aid Demands" : "Shelter Aid Requests" },
-    SUPPLIES: { parent: "Inventory", current: currentRole === "DONOR" ? "My Depot Inventory" : "Supply Depot Inventory" },
-    ALLOCATIONS: { parent: "Intelligence", current: "AI Matching Engine" },
-    FULFILMENT: { parent: "Logistics", current: currentRole === "REQUESTER" ? "Incoming Deliveries" : currentRole === "DONOR" ? "Outbound Dispatches" : "Deliveries & Tracking" },
-    ANALYTICS: { parent: "Telemetry", current: currentRole === "DONOR" ? "Donation Impact" : "Resource Analytics" },
-    ADMIN: { parent: "Governance", current: "Administration & Compliance" },
-    AUDIT: { parent: "Security", current: "Immutable Audit Ledger" },
-  };
-
-  const currentParent = roleParents[currentRole] || "Operations";
-  const breadcrumb = tabBreadcrumbs[activeTab] || { parent: currentParent, current: "Overview" };
-
-  const roleBadgeConfig: Record<
+  const roleConfig: Record<
     UserRole,
-    { label: string; bg: string; text: string; border: string; icon: any }
+    { label: string; shortDesc: string; bg: string; text: string; border: string; icon: any }
   > = {
     COORDINATOR: {
-      label: "Tactical Coordinator",
+      label: "Coordinator",
+      shortDesc: "See everything, match supplies & send deliveries",
       bg: "bg-[#FEF2F2]",
       text: "text-[#F04452]",
       border: "border-[#FEE2E2]",
       icon: ShieldCheck,
     },
     REQUESTER: {
-      label: "Shelter Requester",
+      label: "Shelter (Requester)",
+      shortDesc: "Ask for supplies & confirm deliveries arrived",
       bg: "bg-[#FFFBEB]",
       text: "text-[#B45309]",
       border: "border-[#FEF3C7]",
       icon: HeartHandshake,
     },
     DONOR: {
-      label: "Humanitarian Donor",
+      label: "Donor / Warehouse",
+      shortDesc: "Add donated stock & track where it goes",
       bg: "bg-[#F0FDFA]",
       text: "text-[#0F766E]",
       border: "border-[#CCFBF1]",
       icon: Package,
     },
     ADMIN: {
-      label: "Platform Admin",
+      label: "Admin",
+      shortDesc: "Verify partner organizations & view activity log",
       bg: "bg-[#F5F3FF]",
       text: "text-[#7C3AED]",
       border: "border-[#EDE9FE]",
@@ -122,201 +99,163 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
     },
   };
 
-  const activeRoleBadge = roleBadgeConfig[currentRole] || roleBadgeConfig.COORDINATOR;
-  const RoleIcon = activeRoleBadge.icon;
+  const activeRole = roleConfig[currentRole] || roleConfig.COORDINATOR;
+  const RoleIcon = activeRole.icon;
+  const pageTitle = tabTitles[activeTab] || "Dashboard";
 
   return (
-    <header className="sticky top-0 z-30 h-16 bg-[#FFFFFF]/95 backdrop-blur-md border-b border-[#E7EAF0] px-4 sm:px-6 flex items-center justify-between transition-colors">
-      {/* Left: Mobile hamburger, Mobile Logo & Breadcrumb */}
-      <div className="flex items-center gap-2.5 sm:gap-3">
+    <header className="sticky top-0 z-30 h-16 bg-[#FFFFFF]/95 backdrop-blur-md border-b border-[#E7EAF0] px-4 sm:px-6 flex items-center justify-between gap-3">
+      {/* Left: Mobile menu + Page Title */}
+      <div className="flex items-center gap-2.5 min-w-0">
         <button
           onClick={onToggleMobileSidebar}
-          className="lg:hidden p-2 rounded-lg text-[#687386] hover:text-[#172033] hover:bg-[#F7F8FA] transition-colors"
-          aria-label="Open navigation drawer"
+          className="lg:hidden p-2 rounded-lg text-[#687386] hover:text-[#172033] hover:bg-[#F7F8FA] transition-colors cursor-pointer"
+          aria-label="Open navigation menu"
         >
           <Menu className="w-5 h-5" />
         </button>
 
-        {/* Brand Logo visible on mobile/tablet */}
         <div className="lg:hidden flex items-center gap-1.5 shrink-0">
           <ResQLogo variant="icon" size="xs" />
-          <span className="font-extrabold text-xs tracking-tight text-[#172033] sm:inline hidden">
-            ResQ<span className="text-[#F04452]">Flow</span>
-          </span>
         </div>
 
-        <nav className="flex items-center gap-1.5 text-xs text-[#687386] font-medium" aria-label="Breadcrumb">
-          <span className="hover:text-[#172033] transition-colors cursor-pointer hidden xl:inline font-semibold text-[#8C9BAE]">
-            {currentParent}
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="hidden xl:inline text-xs font-medium text-[#8C9BAE]">
+            ResQFlow
           </span>
-          <ChevronRight className="w-3.5 h-3.5 text-[#CBD5E1] hidden xl:inline" />
-          <span className="font-bold text-[#172033] truncate max-w-[120px] sm:max-w-none">
-            {breadcrumb.current}
-          </span>
-        </nav>
+          <ChevronRight className="w-3.5 h-3.5 text-[#CBD5E1] hidden xl:inline shrink-0" />
+          <h2 className="text-sm font-bold text-[#172033] truncate">
+            {pageTitle}
+          </h2>
+        </div>
       </div>
 
-      {/* Middle: Interactive Role Switcher Dropdown (Easy 1-Click Persona Switch) */}
+      {/* Center: Single Clear Role Switcher */}
       <div className="relative">
         <button
           onClick={() => onRoleChange && setIsRoleMenuOpen(!isRoleMenuOpen)}
-          className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border ${activeRoleBadge.bg} ${activeRoleBadge.border} ${activeRoleBadge.text} text-xs font-bold shadow-2xs hover:brightness-95 transition-all cursor-pointer`}
-          title="Click to switch persona / active role view"
+          className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border ${activeRole.bg} ${activeRole.border} ${activeRole.text} text-xs font-semibold hover:brightness-97 transition-all cursor-pointer`}
+          title="Switch who you are viewing the app as"
         >
-          <RoleIcon className="w-4 h-4 shrink-0" />
-          <span>{activeRoleBadge.label}</span>
-          <span className="hidden md:inline font-normal text-[#687386] text-[11px] border-l border-black/10 pl-2">
-            {authUser?.organisationName || authUser?.displayName || "Active Session"}
-          </span>
-          {onRoleChange && <ChevronDown className="w-3.5 h-3.5 opacity-60 ml-0.5" />}
+          <RoleIcon className="w-3.5 h-3.5 shrink-0" />
+          <span className="text-[#687386] font-normal hidden sm:inline">Viewing as:</span>
+          <span className="font-bold">{activeRole.label}</span>
+          {onRoleChange && <ChevronDown className="w-3.5 h-3.5 opacity-70" />}
         </button>
 
-        {/* Dropdown Menu */}
         {isRoleMenuOpen && onRoleChange && (
           <>
             <div
               className="fixed inset-0 z-40"
               onClick={() => setIsRoleMenuOpen(false)}
             />
-            <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 w-72 bg-white rounded-2xl shadow-xl border border-[#E7EAF0] p-1.5 z-50 animate-fade-in text-[#172033]">
-              <div className="px-3 py-2 border-b border-[#E7EAF0] mb-1">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#8C9BAE]">
-                  Switch Role / Persona
+            <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 w-72 bg-white rounded-2xl shadow-xl border border-[#E7EAF0] p-2 z-50 text-[#172033]">
+              <div className="px-2.5 py-2 border-b border-[#E7EAF0] mb-1">
+                <div className="text-[11px] font-bold text-[#172033]">
+                  Switch View Role
                 </div>
                 <div className="text-[11px] text-[#687386]">
-                  Instantly test different portal perspectives
+                  Preview the app as a different user type
                 </div>
               </div>
 
-              {(["COORDINATOR", "REQUESTER", "DONOR", "ADMIN"] as UserRole[]).map((r) => {
-                const conf = roleBadgeConfig[r];
-                const ItemIcon = conf.icon;
-                const isSelected = currentRole === r;
+              <div className="space-y-1">
+                {(["COORDINATOR", "REQUESTER", "DONOR", "ADMIN"] as UserRole[]).map((r) => {
+                  const conf = roleConfig[r];
+                  const ItemIcon = conf.icon;
+                  const isSelected = currentRole === r;
 
-                return (
-                  <button
-                    key={r}
-                    onClick={() => {
-                      onRoleChange(r);
-                      setIsRoleMenuOpen(false);
-                    }}
-                    className={`w-full flex items-center justify-between p-2 rounded-xl text-xs font-medium transition-all text-left cursor-pointer ${
-                      isSelected
-                        ? `${conf.bg} ${conf.text} font-bold border ${conf.border}`
-                        : "hover:bg-[#F7F8FA] text-[#4A5568]"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <ItemIcon className="w-4 h-4 shrink-0" />
-                      <div>
-                        <div className="leading-tight">{conf.label}</div>
-                        <div className="text-[10px] text-[#8C9BAE] font-normal leading-tight">
-                          {r === "COORDINATOR" && "Disaster HQ & Triage"}
-                          {r === "REQUESTER" && "Shelters & Evacuee Needs"}
-                          {r === "DONOR" && "Depot Stock & Donations"}
-                          {r === "ADMIN" && "Platform Compliance & Audit"}
+                  return (
+                    <button
+                      key={r}
+                      onClick={() => {
+                        onRoleChange(r);
+                        setIsRoleMenuOpen(false);
+                      }}
+                      className={`w-full flex items-center justify-between p-2.5 rounded-xl text-xs transition-all text-left cursor-pointer ${
+                        isSelected
+                          ? `${conf.bg} ${conf.text} font-semibold border ${conf.border}`
+                          : "hover:bg-[#F7F8FA] text-[#4A5568]"
+                      }`}
+                    >
+                      <div className="flex items-start gap-2.5">
+                        <ItemIcon className="w-4 h-4 shrink-0 mt-0.5" />
+                        <div>
+                          <div className="font-semibold leading-tight">{conf.label}</div>
+                          <div className="text-[11px] text-[#687386] font-normal mt-0.5 leading-snug">
+                            {conf.shortDesc}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    {isSelected && <Check className="w-4 h-4 shrink-0" />}
-                  </button>
-                );
-              })}
+                      {isSelected && <Check className="w-4 h-4 shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </>
         )}
       </div>
 
-      {/* Right: Actions, Sync Indicator, Notifications, User Avatar & Sign Out */}
-      <div className="flex items-center gap-2 sm:gap-3">
-        {/* Live Operations Timestamp */}
-        <div className="hidden xl:flex items-center gap-1.5 text-[11px] font-mono text-[#687386] bg-[#F7F8FA] px-2.5 py-1 rounded-lg border border-[#E7EAF0]">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#12B8A6] animate-pulse" />
-          <span suppressHydrationWarning>{timeStr || "12:00:00 UTC"}</span>
-        </div>
-
-        {/* Sync Indicator */}
+      {/* Right: Status, Help, Reset, Alerts, Sign Out */}
+      <div className="flex items-center gap-1.5 sm:gap-2">
         <div
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium border ${
+          className={`hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium border ${
             backendOnline
               ? "bg-[#F0FDFA] text-[#0F766E] border-[#CCFBF1]"
-              : "bg-[#FFFBEB] text-[#B45309] border-[#FEF3C7]"
+              : "bg-[#F7F8FA] text-[#687386] border-[#E7EAF0]"
           }`}
-          title={backendOnline ? "Connected to FastAPI Allocation Engine" : "Running on Local In-Memory Engine"}
+          title={backendOnline ? "Connected to live backend server" : "Running with local demo data"}
         >
           <span
-            className={`w-2 h-2 rounded-full ${
-              backendOnline ? "bg-[#12B8A6] animate-pulse-subtle" : "bg-[#F4AE42]"
+            className={`w-1.5 h-1.5 rounded-full ${
+              backendOnline ? "bg-[#12B8A6]" : "bg-[#94A3B8]"
             }`}
           />
-          <span className="hidden sm:inline">
-            {backendOnline ? "Cloud Sync Active" : "Local Engine"}
-          </span>
+          <span>{backendOnline ? "Live Server" : "Demo Mode"}</span>
         </div>
 
-        {/* How It Works Explainer Button */}
         {onOpenHowItWorks && (
           <button
             id="top-header-how-it-works-btn"
             onClick={onOpenHowItWorks}
-            className="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-[#F0FDFA] hover:bg-[#CCFBF1] border border-[#CCFBF1] text-[#0F766E] transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-bold shadow-2xs"
-            title="Read how ResQFlow works in plain English"
+            className="px-2.5 py-1.5 rounded-xl bg-[#F7F8FA] hover:bg-[#EEF2F6] border border-[#E7EAF0] text-[#172033] transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-semibold"
+            title="How ResQFlow works"
           >
-            <HelpCircle className="w-4 h-4 text-[#0D9488]" />
-            <span className="hidden md:inline">How It Works</span>
+            <HelpCircle className="w-3.5 h-3.5 text-[#0F766E]" />
+            <span className="hidden sm:inline">Help</span>
           </button>
         )}
 
-        {/* Reset Demo Button */}
         <button
           onClick={onResetDemo}
-          title="Reset dataset to initial demonstration state"
+          title="Reset demo data"
           className="p-2 rounded-xl text-[#687386] hover:text-[#172033] hover:bg-[#F7F8FA] border border-[#E7EAF0] transition-colors cursor-pointer"
         >
-          <RefreshCw className="w-4 h-4" />
+          <RefreshCw className="w-3.5 h-3.5" />
         </button>
 
-        {/* Notification Bell */}
         <button
           onClick={onOpenNotifications}
           className="relative p-2 rounded-xl text-[#687386] hover:text-[#172033] hover:bg-[#F7F8FA] border border-[#E7EAF0] transition-colors cursor-pointer"
-          title="Open notification feed"
+          title="Notifications"
         >
-          <Bell className="w-4 h-4" />
+          <Bell className="w-3.5 h-3.5" />
           {notificationCount > 0 && (
-            <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#F04452] text-white text-[10px] font-bold flex items-center justify-center shadow-xs">
+            <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#F04452] text-white text-[10px] font-bold flex items-center justify-center">
               {notificationCount}
             </span>
           )}
         </button>
 
-        {/* User Identity Display (Role-Locked) */}
-        <div
-          className="flex items-center gap-2 pl-2 sm:pl-3 border-l border-[#E7EAF0]"
-          title={`Session active as ${currentRole}. Sign out to switch account.`}
-        >
-          <div className="w-8 h-8 rounded-lg bg-[#172033] text-white text-xs font-bold flex items-center justify-center">
-            {authUser?.displayName ? authUser.displayName.charAt(0).toUpperCase() : "U"}
-          </div>
-          <div className="hidden md:block text-left">
-            <div className="text-[12px] font-semibold text-[#172033] leading-none mb-0.5">
-              {authUser?.displayName?.split(" ")[0] || "User"}
-            </div>
-            <div className="text-[10px] text-[#687386] font-medium leading-none">
-              {currentRole}
-            </div>
-          </div>
-        </div>
-
-        {/* Explicit Sign Out Button */}
         {onSignOut && (
           <button
             onClick={onSignOut}
-            title="Sign out of current role"
-            className="p-2 sm:px-2.5 sm:py-1.5 rounded-xl text-[#687386] hover:text-[#F04452] hover:bg-[#FEF2F2] border border-[#E7EAF0] transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-semibold"
+            title={`Signed in as ${authUser?.displayName || "User"} — Sign out`}
+            className="p-2 sm:px-2.5 sm:py-1.5 rounded-xl text-[#687386] hover:text-[#F04452] hover:bg-[#FEF2F2] border border-[#E7EAF0] transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-medium"
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Sign Out</span>
+            <span className="hidden lg:inline">Sign Out</span>
           </button>
         )}
       </div>

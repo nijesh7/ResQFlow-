@@ -1,4 +1,13 @@
-import { AidRequest, SupplyOffer, AllocationRecord, AuditLogEntry, Organisation } from "@/types";
+import {
+  AidRequest,
+  SupplyOffer,
+  AllocationRecord,
+  AuditLogEntry,
+  Organisation,
+  EmergencyBroadcast,
+  ShelterCensus,
+  DisasterScenario
+} from "@/types";
 
 export const DEMO_ORGANISATIONS: Organisation[] = [
   {

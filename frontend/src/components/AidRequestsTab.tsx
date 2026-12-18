@@ -171,66 +171,42 @@ export const AidRequestsTab: React.FC<AidRequestsTabProps> = ({
       {/* Role-Specific Portal Header for REQUESTER */}
       {isRequester ? (
         <div className="space-y-4">
-          <div className="rounded-2xl p-5 bg-gradient-to-r from-[#FFFBEB] via-[#FEF3C7]/40 to-[#FFFFFF] border border-[#FDE68A] shadow-xs">
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-              <div className="flex items-start gap-3.5">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#D97706] text-white flex items-center justify-center shrink-0 shadow-sm shadow-amber-500/20">
-                  <HeartHandshake className="w-6 h-6" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] uppercase tracking-wide">
-                      Shelter Lead Command
-                    </span>
-                    <span className="text-xs text-[#78350F] font-semibold flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5" /> Zone A-4 &bull; Riverview Outpost
-                    </span>
-                  </div>
-                  <h2 className="text-lg sm:text-xl font-extrabold text-[#172033] mt-1">
-                    {authUser?.organisationName || "St. Jude Relief Shelter (240 evacuees)"}
-                  </h2>
-                  <p className="text-xs text-[#687386] font-medium mt-0.5">
-                    Lead Coordinator: <span className="font-semibold text-[#172033]">{authUser?.displayName || "Dr. Suresh Kumar"}</span> &bull; Potable water and medical triage outpost
-                  </p>
-                </div>
+          <div className="resq-surface rounded-2xl p-4 sm:p-5 bg-[#FFFFFF] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#FFFBEB] border border-[#FEF3C7] text-[#B45309] flex items-center justify-center shrink-0">
+                <HeartHandshake className="w-5 h-5" />
               </div>
-
-              <div className="flex flex-wrap items-center gap-2.5">
-                <div className="flex items-center gap-3 px-3.5 py-2 rounded-xl bg-white border border-[#FDE68A] shadow-2xs text-xs">
-                  <div>
-                    <span className="text-[10px] text-[#8C9BAE] uppercase font-bold block">My Shelter Needs</span>
-                    <span className="font-extrabold text-sm text-[#172033]">{myShelterRequests.length} Demands</span>
-                  </div>
-                  <div className="w-px h-7 bg-[#E7EAF0]" />
-                  <div>
-                    <span className="text-[10px] text-[#F04452] uppercase font-bold block">Urgent Action</span>
-                    <span className="font-extrabold text-sm text-[#F04452]">{myCriticalCount} Critical</span>
-                  </div>
-                </div>
-
-                <button
-                  onClick={() => {
-                    setShelterName(authUser?.organisationName || "St. Jude Relief Shelter (240 evacuees)");
-                    setShowModal(true);
-                  }}
-                  className="px-4 py-2.5 rounded-xl bg-[#F04452] hover:bg-[#E02E3D] text-white font-bold text-xs shadow-xs flex items-center gap-2 transition-all cursor-pointer hover:shadow-red-500/20"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>+ Custom Aid Request</span>
-                </button>
+              <div>
+                <h2 className="text-base font-bold text-[#172033]">
+                  {authUser?.organisationName || "St. Jude Relief Shelter (240 evacuees)"}
+                </h2>
+                <p className="text-xs text-[#687386] mt-0.5">
+                  Lead: <span className="font-semibold text-[#172033]">{authUser?.displayName || "Dr. Suresh Kumar"}</span> &bull; {myShelterRequests.length} active {myShelterRequests.length === 1 ? "request" : "requests"} ({myCriticalCount} urgent)
+                </p>
               </div>
             </div>
+
+            <button
+              onClick={() => {
+                setShelterName(authUser?.organisationName || "St. Jude Relief Shelter (240 evacuees)");
+                setShowModal(true);
+              }}
+              className="px-4 py-2.5 rounded-xl bg-[#F04452] hover:bg-[#E02E3D] text-white font-semibold text-xs shadow-xs flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              <span>New Aid Request</span>
+            </button>
           </div>
 
-          {/* 1-Click Fast Presets Bar to Make Adding Demands Super Easy */}
-          <div className="bg-[#FFFFFF] border border-[#E7EAF0] rounded-2xl p-4 shadow-xs">
+          {/* 1-Click Quick Request Presets */}
+          <div className="bg-[#FFFFFF] border border-[#E7EAF0] rounded-2xl p-3.5 sm:p-4 shadow-xs">
             <div className="flex items-center justify-between mb-2.5">
-              <span className="text-xs font-bold text-[#172033] flex items-center gap-1.5">
-                <span className="text-amber-500">⚡</span> 1-Click Fast Emergency Presets:
+              <span className="text-xs font-bold text-[#172033]">
+                Quick-Add Common Requests
               </span>
-              <span className="text-[11px] text-[#8C9BAE]">Tap any preset to log a verified need instantly</span>
+              <span className="text-[11px] text-[#687386]">Click one to submit right away</span>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <button
                 type="button"
                 onClick={() =>
@@ -242,13 +218,13 @@ export const AidRequestsTab: React.FC<AidRequestsTabProps> = ({
                     "Emergency drinking water for evacuees cut off by waterlogging."
                   )
                 }
-                className="p-3 rounded-xl border border-[#CCFBF1] bg-[#F0FDFA] hover:bg-[#CCFBF1]/60 text-left transition-all cursor-pointer group"
+                className="p-2.5 rounded-xl border border-[#CCFBF1] bg-[#F0FDFA] hover:bg-[#CCFBF1]/60 text-left transition-all cursor-pointer"
               >
-                <div className="flex items-center gap-2">
-                  <Droplets className="w-4 h-4 text-[#0F766E]" />
-                  <span className="text-xs font-bold text-[#0F766E]">400L Water</span>
+                <div className="flex items-center gap-1.5">
+                  <Droplets className="w-3.5 h-3.5 text-[#0F766E]" />
+                  <span className="text-xs font-bold text-[#0F766E]">+ 400L Water</span>
                 </div>
-                <span className="text-[10px] text-[#687386] mt-1 block">Critical &bull; Potable drinking</span>
+                <span className="text-[11px] text-[#687386] mt-0.5 block">Critical</span>
               </button>
 
               <button
@@ -262,13 +238,13 @@ export const AidRequestsTab: React.FC<AidRequestsTabProps> = ({
                     "Ready-to-eat dry rations and meal packs for displaced families."
                   )
                 }
-                className="p-3 rounded-xl border border-[#FEF3C7] bg-[#FFFBEB] hover:bg-[#FEF3C7]/60 text-left transition-all cursor-pointer group"
+                className="p-2.5 rounded-xl border border-[#FEF3C7] bg-[#FFFBEB] hover:bg-[#FEF3C7]/60 text-left transition-all cursor-pointer"
               >
-                <div className="flex items-center gap-2">
-                  <UtensilsCrossed className="w-4 h-4 text-[#B45309]" />
-                  <span className="text-xs font-bold text-[#B45309]">150 Food Boxes</span>
+                <div className="flex items-center gap-1.5">
+                  <UtensilsCrossed className="w-3.5 h-3.5 text-[#B45309]" />
+                  <span className="text-xs font-bold text-[#B45309]">+ 150 Food Boxes</span>
                 </div>
-                <span className="text-[10px] text-[#687386] mt-1 block">High urgency &bull; Family meals</span>
+                <span className="text-[11px] text-[#687386] mt-0.5 block">High urgency</span>
               </button>
 
               <button
@@ -282,13 +258,13 @@ export const AidRequestsTab: React.FC<AidRequestsTabProps> = ({
                     "Antiseptic wipes, suture kits, and trauma bandages for triage."
                   )
                 }
-                className="p-3 rounded-xl border border-[#FEE2E2] bg-[#FEF2F2] hover:bg-[#FEE2E2]/60 text-left transition-all cursor-pointer group"
+                className="p-2.5 rounded-xl border border-[#FEE2E2] bg-[#FEF2F2] hover:bg-[#FEE2E2]/60 text-left transition-all cursor-pointer"
               >
-                <div className="flex items-center gap-2">
-                  <Pill className="w-4 h-4 text-[#F04452]" />
-                  <span className="text-xs font-bold text-[#F04452]">50 First Aid Kits</span>
+                <div className="flex items-center gap-1.5">
+                  <Pill className="w-3.5 h-3.5 text-[#F04452]" />
+                  <span className="text-xs font-bold text-[#F04452]">+ 50 First Aid Kits</span>
                 </div>
-                <span className="text-[10px] text-[#687386] mt-1 block">Critical &bull; Wound triage</span>
+                <span className="text-[11px] text-[#687386] mt-0.5 block">Critical</span>
               </button>
 
               <button
@@ -302,13 +278,13 @@ export const AidRequestsTab: React.FC<AidRequestsTabProps> = ({
                     "Heavy duty tarpaulins and waterproof rope for damaged roofs."
                   )
                 }
-                className="p-3 rounded-xl border border-[#EDE9FE] bg-[#F5F3FF] hover:bg-[#EDE9FE]/60 text-left transition-all cursor-pointer group"
+                className="p-2.5 rounded-xl border border-[#EDE9FE] bg-[#F5F3FF] hover:bg-[#EDE9FE]/60 text-left transition-all cursor-pointer"
               >
-                <div className="flex items-center gap-2">
-                  <Tent className="w-4 h-4 text-[#7C3AED]" />
-                  <span className="text-xs font-bold text-[#7C3AED]">30 Tarpaulins</span>
+                <div className="flex items-center gap-1.5">
+                  <Tent className="w-3.5 h-3.5 text-[#7C3AED]" />
+                  <span className="text-xs font-bold text-[#7C3AED]">+ 30 Tarpaulins</span>
                 </div>
-                <span className="text-[10px] text-[#687386] mt-1 block">Normal &bull; Shelter weatherproofing</span>
+                <span className="text-[11px] text-[#687386] mt-0.5 block">Normal</span>
               </button>
             </div>
           </div>
@@ -330,7 +306,7 @@ export const AidRequestsTab: React.FC<AidRequestsTabProps> = ({
                     : "text-[#687386] hover:text-[#172033]"
                 }`}
               >
-                My Shelter Demands ({myShelterRequests.length})
+                My Shelter ({myShelterRequests.length})
               </button>
               <button
                 onClick={() => setScopeFilter("ALL")}
@@ -340,7 +316,7 @@ export const AidRequestsTab: React.FC<AidRequestsTabProps> = ({
                     : "text-[#687386] hover:text-[#172033]"
                 }`}
               >
-                All Community Demands ({requests.length})
+                All Shelters ({requests.length})
               </button>
             </div>
           )}
@@ -546,8 +522,7 @@ export const AidRequestsTab: React.FC<AidRequestsTabProps> = ({
           </div>
 
           <div className="p-3 border-t border-[#E7EAF0] bg-[#FAFBFD] flex items-center justify-between text-xs text-[#687386]">
-            <span>Showing {filtered.length} of {requests.length} total aid requests</span>
-            <span>Protected under humanitarian confidentiality guidelines</span>
+            <span>Showing {filtered.length} of {requests.length} requests</span>
           </div>
         </div>
       ) : (
