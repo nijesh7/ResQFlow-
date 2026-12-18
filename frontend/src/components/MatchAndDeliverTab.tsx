@@ -12,13 +12,13 @@ import {
 } from "@/types";
 import { FulfilmentTrackingTab } from "./FulfilmentTrackingTab";
 import {
-  Sparkles,
   Check,
   AlertTriangle,
   RefreshCw,
   SlidersHorizontal,
   X,
-  ArrowRight
+  ArrowRight,
+  PackageCheck
 } from "lucide-react";
 
 interface MatchAndDeliverTabProps {
@@ -103,23 +103,23 @@ export const MatchAndDeliverTab: React.FC<MatchAndDeliverTabProps> = ({
       <section className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-[#172033] flex items-center gap-2">
+            <h2 className="text-base font-bold text-[#151922] flex items-center gap-2">
               <span>1. Suggested Matches</span>
-              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[#F0FDFA] text-[#0F766E]">
+              <span className="text-xs font-semibold tabular-nums px-2 py-0.5 rounded bg-[#ECFDF5] text-[#065F46]">
                 {recommendations.length} ready
               </span>
             </h2>
-            <p className="text-xs text-[#687386] mt-0.5">
-              Approve a match to reserve stock and move it into Deliveries below.
+            <p className="text-xs text-[#5B6472] mt-0.5">
+              Approve a match to reserve warehouse stock and add it to Deliveries below.
             </p>
           </div>
 
           <button
             onClick={onRunEngine}
             disabled={isLoading}
-            className="px-3.5 py-2 rounded-xl bg-[#FFFFFF] hover:bg-[#F7F8FA] border border-[#E7EAF0] text-[#172033] text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 self-start sm:self-auto"
+            className="px-3.5 py-2 rounded-lg bg-[#FFFFFF] hover:bg-[#FAF9F6] border border-[#E5E5E0] text-[#151922] text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 self-start sm:self-auto"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-[#0F766E] ${isLoading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`w-3.5 h-3.5 text-[#5B6472] ${isLoading ? "animate-spin" : ""}`} />
             <span>{isLoading ? "Checking..." : "Refresh Matches"}</span>
           </button>
         </div>
@@ -149,10 +149,10 @@ export const MatchAndDeliverTab: React.FC<MatchAndDeliverTabProps> = ({
         )}
 
         {recommendations.length === 0 ? (
-          <div className="resq-surface rounded-2xl p-6 text-center bg-[#FFFFFF]">
-            <Sparkles className="w-7 h-7 text-[#8C9BAE] mx-auto mb-2 opacity-60" />
-            <div className="font-bold text-sm text-[#172033]">All available matches are handled</div>
-            <p className="text-xs text-[#687386] mt-1">
+          <div className="resq-surface rounded-xl p-6 text-center bg-[#FFFFFF]">
+            <PackageCheck className="w-7 h-7 text-[#5B6472] mx-auto mb-2 opacity-60" />
+            <div className="font-semibold text-sm text-[#151922]">All available matches are handled</div>
+            <p className="text-xs text-[#5B6472] mt-1">
               Add new supplies or requests, or click Refresh Matches to check again.
             </p>
           </div>
@@ -165,32 +165,34 @@ export const MatchAndDeliverTab: React.FC<MatchAndDeliverTabProps> = ({
               return (
                 <div
                   key={rec.recommendation_id}
-                  className="resq-surface rounded-2xl p-4 sm:p-5 bg-[#FFFFFF] flex flex-col md:flex-row md:items-center justify-between gap-4"
+                  className={`resq-surface rounded-xl p-4 sm:p-5 bg-[#FFFFFF] flex flex-col md:flex-row md:items-center justify-between gap-4 ${
+                    isCritical ? "border-l-[3px] border-l-[#D9383A]" : ""
+                  }`}
                 >
                   <div className="space-y-1.5 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       {isCritical && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#F04452]">
-                          URGENT
+                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#FEF2F2] text-[#B91C1C]">
+                          Urgent
                         </span>
                       )}
-                      <span className="text-sm font-bold text-[#172033]">
-                        Send {rec.proposed_quantity} {rec.unit} of {rec.item_category.toLowerCase()}
+                      <span className="text-sm font-bold text-[#151922] tabular-nums">
+                        {rec.proposed_quantity} {rec.unit} of {rec.item_category.toLowerCase()}
                       </span>
                       {rec.distance_km && (
-                        <span className="text-xs text-[#687386]">
-                          &bull; {rec.distance_km} km away
+                        <span className="text-xs text-[#5B6472] tabular-nums">
+                          &bull; {rec.distance_km} km
                         </span>
                       )}
                     </div>
 
                     <div className="flex items-center gap-2 text-xs text-[#4A5568] flex-wrap">
-                      <span className="font-semibold text-[#0F766E]">{rec.donor_name}</span>
-                      <ArrowRight className="w-3.5 h-3.5 text-[#8C9BAE] shrink-0" />
-                      <span className="font-semibold text-[#172033]">{rec.requester_name}</span>
+                      <span className="font-semibold text-[#157A5C]">{rec.donor_name}</span>
+                      <ArrowRight className="w-3.5 h-3.5 text-[#9CA3AF] shrink-0" />
+                      <span className="font-semibold text-[#151922]">{rec.requester_name}</span>
                     </div>
 
-                    <div className="text-[11px] text-[#687386]">
+                    <div className="text-[11px] text-[#5B6472] tabular-nums">
                       Leaves {rec.remaining_stock_after} {rec.unit} remaining in warehouse
                     </div>
                   </div>
@@ -199,7 +201,7 @@ export const MatchAndDeliverTab: React.FC<MatchAndDeliverTabProps> = ({
                     <button
                       onClick={() => handleOpenEdit(rec)}
                       disabled={isBusy}
-                      className="px-3 py-2 rounded-xl bg-[#F7F8FA] hover:bg-[#EEF2F6] border border-[#E7EAF0] text-[#4A5568] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="px-3 py-2 rounded-lg bg-[#FAF9F6] hover:bg-[#F2F1EC] border border-[#E5E5E0] text-[#4A5568] text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
                       title="Change amount or add note"
                     >
                       <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -209,7 +211,7 @@ export const MatchAndDeliverTab: React.FC<MatchAndDeliverTabProps> = ({
                     <button
                       onClick={() => handleQuickApprove(rec)}
                       disabled={isBusy}
-                      className="px-4 py-2 rounded-xl bg-[#12B8A6] hover:bg-[#0D9488] text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                      className="px-4 py-2 rounded-lg bg-[#157A5C] hover:bg-[#11634A] text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                     >
                       <Check className="w-4 h-4" />
                       <span>{isBusy ? "Approving..." : "Approve & Reserve"}</span>

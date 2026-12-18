@@ -104,7 +104,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       id: "REQUESTS",
       label: "Requests",
       icon: HeartHandshake,
-      badge: criticalRequestsCount > 0 ? `${criticalRequestsCount} urgent` : null,
+      badge: criticalRequestsCount > 0 ? `${criticalRequestsCount}` : null,
       badgeVariant: "critical",
     },
     {
@@ -117,8 +117,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       id: "SEND",
       label: "Match & Deliver",
       icon: Truck,
-      badge: readyMatchesCount > 0 ? `${readyMatchesCount} ready` : null,
-      badgeVariant: "turquoise",
+      badge: readyMatchesCount > 0 ? `${readyMatchesCount}` : null,
+      badgeVariant: "ready",
     },
     {
       id: "FULFILMENT",
@@ -162,16 +162,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onNavigateTab(item.id);
           onCloseMobile();
         }}
-        className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm transition-all group cursor-pointer ${
+        className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] transition-colors group cursor-pointer ${
           isActive
-            ? "bg-[#F7F8FA] text-[#172033] font-bold border border-[#E7EAF0]"
-            : "text-[#4A5568] font-medium hover:text-[#172033] hover:bg-[#FAFBFD]"
+            ? "bg-[#232936] text-[#F8FAFC] font-semibold"
+            : "text-[#9CA3AF] font-medium hover:text-[#F8FAFC] hover:bg-[#1C212C]"
         }`}
       >
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0">
           <Icon
             className={`w-4 h-4 shrink-0 transition-colors ${
-              isActive ? "text-[#F04452]" : "text-[#687386] group-hover:text-[#172033]"
+              isActive ? "text-[#D9383A]" : "text-[#6B7280] group-hover:text-[#D1D5DB]"
             }`}
           />
           <span className="truncate">{item.label}</span>
@@ -179,10 +179,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {item.badge && (
           <span
-            className={`text-[10px] font-bold px-2 py-0.5 rounded-full leading-none shrink-0 ${
+            className={`text-[11px] font-semibold tabular-nums px-1.5 py-0.5 rounded leading-none shrink-0 ${
               item.badgeVariant === "critical"
-                ? "bg-[#FEF2F2] text-[#F04452]"
-                : "bg-[#F0FDFA] text-[#0F766E]"
+                ? "bg-[#D9383A]/20 text-[#FCA5A5]"
+                : "bg-[#157A5C]/25 text-[#6EE7B7]"
             }`}
           >
             {item.badge}
@@ -193,13 +193,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-[#FFFFFF] border-r border-[#E7EAF0] text-[#172033] select-none">
+    <div className="flex flex-col h-full bg-[#151922] border-r border-[#232936] text-[#F5F5F4] select-none">
       {/* Brand */}
-      <div className="h-14 px-4 border-b border-[#E7EAF0] flex items-center justify-between">
-        <ResQLogo variant="full" size="sm" animated={false} showTagline={false} />
+      <div className="h-14 px-4 border-b border-[#232936] flex items-center justify-between">
+        <ResQLogo variant="full" size="sm" theme="dark" animated={false} showTagline={false} />
         <button
           onClick={onCloseMobile}
-          className="lg:hidden p-1.5 rounded-lg text-[#687386] hover:text-[#172033] hover:bg-[#F7F8FA] transition-colors cursor-pointer"
+          className="lg:hidden p-1.5 rounded-lg text-[#9CA3AF] hover:text-white hover:bg-[#232936] transition-colors cursor-pointer"
           aria-label="Close menu"
         >
           <X className="w-5 h-5" />
@@ -211,32 +211,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {mainItems.map(renderNavButton)}
 
         {secondaryItems.length > 0 && (
-          <div className="pt-4 mt-4 border-t border-[#E7EAF0] space-y-1">
+          <div className="pt-4 mt-4 border-t border-[#232936] space-y-1">
             {secondaryItems.map(renderNavButton)}
           </div>
         )}
       </nav>
 
-      {/* Active Disaster Tag + User */}
-      <div className="p-3 border-t border-[#E7EAF0] space-y-2.5 bg-[#FFFFFF]">
-        <div className="px-3 py-2 rounded-xl bg-[#FEF2F2]/60 border border-[#FEE2E2] flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-[#F04452] shrink-0" />
+      {/* Active Incident + User */}
+      <div className="p-3 border-t border-[#232936] space-y-2.5">
+        <div className="px-3 py-2 rounded-lg bg-[#1C212C] border border-[#2A3140] flex items-center gap-2.5">
+          <span className="w-2 h-2 rounded-full bg-[#D9383A] shrink-0" />
           <div className="min-w-0">
-            <div className="text-[11px] font-bold text-[#172033] truncate">Cyclone Michaung</div>
-            <div className="text-[10px] text-[#687386] truncate">Chennai Relief Active</div>
+            <div className="text-xs font-semibold text-[#F5F5F4] truncate">Cyclone Michaung</div>
+            <div className="text-[11px] text-[#9CA3AF] truncate">Chennai Coastal Zone</div>
           </div>
         </div>
 
-        <div className="flex items-center justify-between p-2 rounded-xl bg-[#FAFBFD] border border-[#E7EAF0]">
+        <div className="flex items-center justify-between p-2 rounded-lg hover:bg-[#1C212C] transition-colors">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-[#172033] text-white font-bold text-xs flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-md bg-[#2A3140] text-[#F5F5F4] font-semibold text-xs flex items-center justify-center shrink-0">
               {authUser?.displayName ? authUser.displayName.charAt(0).toUpperCase() : "P"}
             </div>
             <div className="min-w-0 text-left">
-              <div className="text-xs font-semibold text-[#172033] truncate">
+              <div className="text-xs font-medium text-[#F5F5F4] truncate">
                 {authUser?.displayName || "Priya Sharma"}
               </div>
-              <div className="text-[11px] text-[#687386] truncate">
+              <div className="text-[11px] text-[#9CA3AF] truncate">
                 {authUser?.organisationName || "Coastal Relief"}
               </div>
             </div>
@@ -245,7 +245,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             onClick={onSignOut}
             title="Sign out"
-            className="p-1.5 rounded-lg text-[#8C9BAE] hover:text-[#F04452] hover:bg-[#FEF2F2] transition-colors cursor-pointer shrink-0"
+            className="p-1.5 rounded-md text-[#9CA3AF] hover:text-[#FCA5A5] hover:bg-[#232936] transition-colors cursor-pointer shrink-0"
           >
             <LogOut className="w-4 h-4" />
           </button>
@@ -263,10 +263,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {isOpenMobile && (
         <div className="lg:hidden fixed inset-0 z-50 flex">
           <div
-            className="fixed inset-0 bg-slate-900/30 backdrop-blur-xs transition-opacity"
+            className="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity"
             onClick={onCloseMobile}
           />
-          <div className="relative w-72 max-w-[85vw] h-full shadow-2xl z-10 animate-fade-in">
+          <div className="relative w-64 max-w-[85vw] h-full shadow-2xl z-10 animate-fade-in">
             {sidebarContent}
           </div>
         </div>

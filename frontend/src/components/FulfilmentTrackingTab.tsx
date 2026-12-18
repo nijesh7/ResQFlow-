@@ -286,38 +286,38 @@ export const FulfilmentTrackingTab: React.FC<FulfilmentTrackingTabProps> = ({
             return (
               <div
                 key={alloc.allocation_id}
-                className="resq-surface rounded-2xl p-5 bg-[#FFFFFF] space-y-4"
+                className="resq-surface rounded-xl p-5 bg-[#FFFFFF] space-y-4"
               >
                 {/* Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#E7EAF0]">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#ECECE7]">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-sm text-[#172033]">
+                      <span className="font-semibold text-sm text-[#151922] tabular-nums">
                         {alloc.approved_quantity} {alloc.unit} of {category.toLowerCase()} &rarr; {shelterName}
                       </span>
                       <span
-                        className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                        className={`text-[11px] font-semibold px-2 py-0.5 rounded ${
                           isDelivered
-                            ? "bg-[#F0FDF4] text-[#15803D] border border-[#DCFCE7]"
-                            : isInTransit
-                            ? "bg-[#FFFBEB] text-[#B45309] border border-[#FEF3C7]"
+                            ? "bg-[#ECFDF5] text-[#065F46]"
+                            : isInTransit || isPartiallyReceived
+                            ? "bg-[#FFFBEB] text-[#92400E]"
                             : isDisputed
-                            ? "bg-[#FEF2F2] text-[#F04452] border border-[#FEE2E2]"
+                            ? "bg-[#FEF2F2] text-[#B91C1C]"
                             : isCancelled
-                            ? "bg-[#F1F5F9] text-[#64748B]"
-                            : "bg-[#F0FDFA] text-[#0F766E] border border-[#CCFBF1]"
+                            ? "bg-[#F3F4F6] text-[#6B7280]"
+                            : "bg-[#F3F4F6] text-[#374151]"
                         }`}
                       >
                         {statusLabels[alloc.allocation_status] || alloc.allocation_status}
                       </span>
                     </div>
-                    <p className="text-xs text-[#687386] mt-0.5">
-                      From <span className="font-medium text-[#172033]">{depotName}</span> &bull; Delivery ID #{alloc.allocation_id}
+                    <p className="text-xs text-[#5B6472] mt-0.5">
+                      From <span className="font-medium text-[#151922]">{depotName}</span> &bull; ID #{alloc.allocation_id}
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-1.5 text-xs text-[#687386] shrink-0">
-                    <Clock className="w-3.5 h-3.5 text-[#8C9BAE]" />
+                  <div className="flex items-center gap-1.5 text-xs text-[#5B6472] shrink-0 tabular-nums">
+                    <Clock className="w-3.5 h-3.5 text-[#9CA3AF]" />
                     <span>Updated {new Date(alloc.updated_at || alloc.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                   </div>
                 </div>
@@ -334,47 +334,47 @@ export const FulfilmentTrackingTab: React.FC<FulfilmentTrackingTabProps> = ({
                     />
 
                     <div className="relative z-10 flex flex-col items-center text-center">
-                      <div className="w-7 h-7 rounded-full bg-[#12B8A6] text-white flex items-center justify-center shadow-xs">
+                      <div className="w-7 h-7 rounded-full bg-[#157A5C] text-white flex items-center justify-center">
                         <CheckCircle2 className="w-4 h-4" />
                       </div>
-                      <span className="text-xs font-semibold text-[#172033] mt-1.5">
+                      <span className="text-xs font-semibold text-[#151922] mt-1.5">
                         1. Reserved
                       </span>
-                      <span className="text-[11px] text-[#687386]">Stock locked</span>
+                      <span className="text-[11px] text-[#5B6472]">Stock locked</span>
                     </div>
 
                     <div className="relative z-10 flex flex-col items-center text-center">
                       <div
-                        className={`w-7 h-7 rounded-full flex items-center justify-center shadow-xs transition-colors ${
+                        className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors ${
                           stage >= 2
-                            ? "bg-[#12B8A6] text-white"
-                            : "bg-[#FFFFFF] border-2 border-[#E7EAF0] text-[#8C9BAE]"
+                            ? "bg-[#157A5C] text-white"
+                            : "bg-[#FFFFFF] border-2 border-[#E5E5E0] text-[#9CA3AF]"
                         }`}
                       >
                         <Truck className="w-3.5 h-3.5" />
                       </div>
-                      <span className={`text-xs font-semibold mt-1.5 ${stage >= 2 ? "text-[#172033]" : "text-[#8C9BAE]"}`}>
+                      <span className={`text-xs font-semibold mt-1.5 ${stage >= 2 ? "text-[#151922]" : "text-[#9CA3AF]"}`}>
                         2. On the Way
                       </span>
-                      <span className="text-[11px] text-[#687386]">
+                      <span className="text-[11px] text-[#5B6472] tabular-nums">
                         {alloc.dispatched_quantity ? `${alloc.dispatched_quantity} ${alloc.unit} sent` : "Waiting to ship"}
                       </span>
                     </div>
 
                     <div className="relative z-10 flex flex-col items-center text-center">
                       <div
-                        className={`w-7 h-7 rounded-full flex items-center justify-center shadow-xs transition-colors ${
+                        className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors ${
                           stage >= 3
-                            ? "bg-[#16A34A] text-white"
-                            : "bg-[#FFFFFF] border-2 border-[#E7EAF0] text-[#8C9BAE]"
+                            ? "bg-[#157A5C] text-white"
+                            : "bg-[#FFFFFF] border-2 border-[#E5E5E0] text-[#9CA3AF]"
                         }`}
                       >
                         <ShieldCheck className="w-4 h-4" />
                       </div>
-                      <span className={`text-xs font-semibold mt-1.5 ${stage >= 3 ? "text-[#15803D]" : "text-[#8C9BAE]"}`}>
+                      <span className={`text-xs font-semibold mt-1.5 ${stage >= 3 ? "text-[#157A5C]" : "text-[#9CA3AF]"}`}>
                         3. Delivered
                       </span>
-                      <span className="text-[11px] text-[#687386]">
+                      <span className="text-[11px] text-[#5B6472] tabular-nums">
                         {alloc.received_quantity ? `${alloc.received_quantity} ${alloc.unit} received` : "Pending sign-off"}
                       </span>
                     </div>

@@ -435,23 +435,23 @@ export const SupplyInventoryTab: React.FC<SupplyInventoryTabProps> = ({
           return (
             <div
               key={sup.supply_id}
-              className="resq-surface-hover rounded-2xl p-5 flex flex-col justify-between space-y-4 bg-[#FFFFFF]"
+              className="resq-surface-hover rounded-xl p-5 flex flex-col justify-between space-y-4 bg-[#FFFFFF]"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-[#F7F8FA] border border-[#E7EAF0] text-[11px] font-semibold text-[#172033]">
-                    <Icon className="w-3.5 h-3.5 text-[#687386]" />
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#FAF9F6] border border-[#E5E5E0] text-[11px] font-semibold text-[#151922]">
+                    <Icon className="w-3.5 h-3.5 text-[#5B6472]" />
                     {sup.item_category}
                   </span>
-                  <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-[#F0FDFA] text-[#0F766E] border border-[#CCFBF1]">
+                  <span className="text-[10px] uppercase font-semibold px-2 py-0.5 rounded bg-[#ECFDF5] text-[#065F46]">
                     {sup.status}
                   </span>
                 </div>
 
-                <h4 className="text-sm font-bold text-[#172033] mb-1 line-clamp-1">
+                <h4 className="text-sm font-semibold text-[#151922] mb-1 line-clamp-1">
                   {sup.donor_name || "Regional Logistics Depot"}
                 </h4>
-                <p className="text-xs text-[#687386] line-clamp-2 mb-3">
+                <p className="text-xs text-[#5B6472] line-clamp-2 mb-3">
                   {sup.description}
                 </p>
 
@@ -469,22 +469,22 @@ export const SupplyInventoryTab: React.FC<SupplyInventoryTabProps> = ({
               </div>
 
               {/* Multi-segment capacity progress bar */}
-              <div className="pt-3 border-t border-[#E7EAF0] space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-[#687386]">Available Stock:</span>
-                  <span className="font-bold text-[#12B8A6]">
+              <div className="pt-3 border-t border-[#ECECE7] space-y-2">
+                <div className="flex items-center justify-between text-xs tabular-nums">
+                  <span className="text-[#5B6472]">Available Stock:</span>
+                  <span className="font-semibold text-[#157A5C]">
                     {sup.available_quantity} / {sup.total_quantity} {sup.unit}
                   </span>
                 </div>
 
-                <div className="w-full h-2 rounded-full bg-[#E7EAF0] overflow-hidden flex">
+                <div className="w-full h-1.5 rounded-full bg-[#ECECE7] overflow-hidden flex">
                   <div
-                    className="h-full bg-[#12B8A6] transition-all"
+                    className="h-full bg-[#157A5C] transition-all"
                     style={{ width: `${availPct}%` }}
                     title={`Available: ${sup.available_quantity} ${sup.unit}`}
                   />
                   <div
-                    className="h-full bg-[#F4AE42] transition-all"
+                    className="h-full bg-[#D97706] transition-all"
                     style={{ width: `${reservedPct}%` }}
                     title={`Reserved: ${sup.reserved_quantity} ${sup.unit}`}
                   />

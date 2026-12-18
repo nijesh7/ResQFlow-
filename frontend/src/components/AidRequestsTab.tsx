@@ -565,33 +565,35 @@ export const AidRequestsTab: React.FC<AidRequestsTabProps> = ({
             return (
               <div
                 key={req.request_id}
-                className="resq-surface-hover rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-3 bg-[#FFFFFF]"
+                className={`resq-surface-hover rounded-xl p-4 sm:p-5 flex flex-col justify-between space-y-3 bg-[#FFFFFF] ${
+                  isCritical ? "border-l-[3px] border-l-[#D9383A]" : ""
+                }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <span
-                      className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                      className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded ${
                         isCritical
-                          ? "bg-[#FEF2F2] text-[#F04452] border border-[#FEE2E2]"
+                          ? "bg-[#FEF2F2] text-[#B91C1C]"
                           : req.urgency === "HIGH"
-                          ? "bg-[#FFFBEB] text-[#B45309] border border-[#FEF3C7]"
-                          : "bg-[#F0FDFA] text-[#0F766E] border border-[#CCFBF1]"
+                          ? "bg-[#FFFBEB] text-[#92400E]"
+                          : "bg-[#ECFDF5] text-[#065F46]"
                       }`}
                     >
                       {req.urgency}
                     </span>
-                    <span className="text-[11px] font-mono text-[#8C9BAE]">
+                    <span className="text-[11px] font-mono text-[#5B6472]">
                       {req.request_id}
                     </span>
                   </div>
 
-                  <h4 className="text-sm font-bold text-[#172033] line-clamp-1 mb-1">
+                  <h4 className="text-sm font-semibold text-[#151922] line-clamp-1 mb-1">
                     {req.requester_name || "Community Relief Camp"}
                   </h4>
-                  <div className="text-xs font-bold text-[#0F766E] mb-1">
+                  <div className="text-xs font-semibold text-[#157A5C] tabular-nums mb-1">
                     Needs {req.quantity_required} {req.unit} of {req.item_category.toLowerCase()}
                   </div>
-                  <p className="text-xs text-[#687386] line-clamp-2 mb-3">
+                  <p className="text-xs text-[#5B6472] line-clamp-2 mb-3">
                     {req.description}
                   </p>
 

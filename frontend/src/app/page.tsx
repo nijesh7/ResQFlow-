@@ -600,7 +600,7 @@ export default function Home() {
   const availableStockCount = supplies.reduce((acc, s) => acc + s.available_quantity, 0);
 
   return (
-    <div className="min-h-screen bg-[#F7F8FA] text-[#172033] flex flex-col font-sans selection:bg-[#F04452] selection:text-white">
+    <div className="min-h-screen bg-[#F5F5F2] text-[#151922] flex flex-col font-sans selection:bg-[#D9383A] selection:text-white">
       {/* 1. Fixed Left Sidebar */}
       <Sidebar
         activeTab={activeTab}

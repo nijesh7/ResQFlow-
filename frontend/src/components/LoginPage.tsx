@@ -189,21 +189,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onCancel }
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F8FA] text-[#172033] flex flex-col justify-center items-center py-8 px-4 sm:px-6 relative">
-      {/* Top Banner */}
-      <div className="w-full max-w-2xl mb-4 bg-[#FFFFFF] border border-[#E7EAF0] rounded-xl px-4 py-2 text-center text-xs text-[#687386] flex items-center justify-center gap-2 shadow-xs">
-        <span className="w-2 h-2 rounded-full bg-[#F04452] animate-pulse" />
-        <span className="font-medium">ResQFlow Command &bull; Disaster Resource Allocation SaaS Platform</span>
-      </div>
-
-      <div className="w-full max-w-2xl bg-[#FFFFFF] border border-[#E7EAF0] rounded-3xl p-6 sm:p-9 shadow-lg shadow-black/5 space-y-6">
+    <div className="min-h-screen bg-[#F5F5F2] text-[#151922] flex flex-col justify-center items-center py-8 px-4 sm:px-6 relative">
+      <div className="w-full max-w-2xl bg-[#FFFFFF] border border-[#E5E5E0] rounded-2xl p-6 sm:p-8 shadow-sm space-y-6">
         {/* Brand Header */}
-        <div className="text-center space-y-3">
-          <ResQLogo variant="stacked" size="lg" animated showTagline className="mx-auto mb-1" />
-          <p className="text-xs sm:text-sm text-[#687386] max-w-md mx-auto">
+        <div className="text-center space-y-2.5">
+          <ResQLogo variant="stacked" size="md" animated={false} showTagline className="mx-auto mb-1" />
+          <p className="text-xs sm:text-sm text-[#5B6472] max-w-md mx-auto">
             {isRegister
-              ? "Register your shelter, relief depot, or crisis unit. Your role determines your access."
-              : "Select your role below and sign in to access your specialized crisis operations portal."}
+              ? "Register your shelter, warehouse, or coordination team."
+              : "Pick your role below and sign in to continue."}
           </p>
         </div>
 
